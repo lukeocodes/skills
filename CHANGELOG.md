@@ -1,5 +1,11 @@
 # lukeocodes-skills
 
+## 0.2.1
+
+### Patch Changes
+
+- [#4](https://github.com/lukeocodes/skills/pull/4) [`df32db8`](https://github.com/lukeocodes/skills/commit/df32db890353768d58174f3db433b4202f670317) Thanks [@lukeocodes](https://github.com/lukeocodes)! - Close the Snyk findings on `seo`, `aeo` and `oss-legal-review`. `indexnow-check.mjs` reads the key from the key file (`--key-file`) and never prints it, and `--new <folder>` writes the key file instead of printing the key. `robots-check.mjs` echoes only rule patterns that look like URL paths. `oss-legal-review` stores trufflehog findings as locations only (`trufflehog-findings.tsv`), never secret values, and the agent never rewrites history or force-pushes. All three skills treat fetched or scanned text as data.
+
 ## 0.2.0
 
 ### Minor Changes
