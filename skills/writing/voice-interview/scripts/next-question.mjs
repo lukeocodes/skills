@@ -26,9 +26,13 @@ if (!existsSync(questions)) {
 }
 const profile = readText(file).replace(/\r\n?/g, "\n");
 const tsv = readText(questions);
+// Plain text search, not a regex: the key never becomes a pattern.
 const empty = (key) => {
-  const m = profile.match(new RegExp(`<!-- begin:${key} -->([\\s\\S]*?)<!-- end:${key} -->`));
-  return m ? m[1].trim() === "" : false;
+  const begin = `<!-- begin:${key} -->`;
+  const start = profile.indexOf(begin);
+  if (start < 0) return false;
+  const end = profile.indexOf(`<!-- end:${key} -->`, start + begin.length);
+  return end < 0 ? false : profile.slice(start + begin.length, end).trim() === "";
 };
 const rows = splitLines(tsv.trim()).slice(1).filter((l) => l.trim()).map((l) => l.split("\t")).sort((a, b) => a[0] - b[0]);
 const open = rows.filter(([, key]) => empty(key));
