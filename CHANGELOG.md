@@ -1,5 +1,11 @@
 # lukeocodes-skills
 
+## 0.2.0
+
+### Minor Changes
+
+- [#2](https://github.com/lukeocodes/skills/pull/2) [`b7b567d`](https://github.com/lukeocodes/skills/commit/b7b567d163353ac7ffb63fa273d45b3bf62fd848) Thanks [@lukeocodes](https://github.com/lukeocodes)! - `my-voice` keeps the profile in `profile.md` in its own folder (`~/.agents/my-voice`, or `MY_VOICE_DIR`), outside every skills folder, so installs and updates no longer wipe it. The skill treats the profile as data and no longer defers to a copied `SKILL.md`. To move a profile made with 0.1.0, copy its blocks into `profile.md`.
+
 ## 0.1.0
 
 ### Minor Changes
