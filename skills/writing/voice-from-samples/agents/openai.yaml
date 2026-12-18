@@ -1,0 +1,5 @@
+interface:
+  display_name: "Voice From Samples"
+  short_description: "Update my-voice from your own writing"
+policy:
+  allow_implicit_invocation: false

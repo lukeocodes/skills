@@ -1,0 +1,41 @@
+{
+  "name": "lukeocodes-skills",
+  "version": "0.0.0",
+  "description": "Luke Oliff's agent skills: writing as you, writing well, engineering habits that hold up, and open source clearance.",
+  "author": {
+    "name": "Luke Oliff",
+    "url": "https://lukeocodes.dev"
+  },
+  "homepage": "https://github.com/lukeocodes/skills",
+  "repository": "https://github.com/lukeocodes/skills",
+  "license": "MIT AND CC-BY-SA-4.0",
+  "keywords": [
+    "skills",
+    "writing",
+    "voice",
+    "seo",
+    "aeo",
+    "diataxis",
+    "style",
+    "engineering",
+    "debugging",
+    "pull-requests",
+    "open-source",
+    "licensing"
+  ],
+  "skills": [
+    "./skills/writing/my-voice",
+    "./skills/writing/voice-from-samples",
+    "./skills/writing/voice-from-web",
+    "./skills/writing/voice-interview",
+    "./skills/writing/no-claudisms",
+    "./skills/writing/writing-formula",
+    "./skills/writing/elements-of-style",
+    "./skills/writing/diataxis",
+    "./skills/writing/seo",
+    "./skills/writing/aeo",
+    "./skills/engineering/prove-root-cause",
+    "./skills/engineering/watch-pr",
+    "./skills/legal/oss-legal-review"
+  ]
+}

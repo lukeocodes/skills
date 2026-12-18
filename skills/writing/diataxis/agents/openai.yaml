@@ -1,0 +1,3 @@
+interface:
+  display_name: "Diataxis"
+  short_description: "Classify, write, and split docs by the four modes"

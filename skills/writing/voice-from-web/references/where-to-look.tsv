@@ -1,0 +1,7 @@
+order	place	how	samples register	record in person.about
+1	GitHub profile	node scripts/github.mjs <login>	none	name, bio, company, what their top repos are
+2	Personal site or blog	node scripts/fetch-text.mjs on the home page and the 5 newest posts	publication	what they write about, their role
+3	Talks	web search "<name>" talk OR conference OR keynote; fetch-text.mjs on speaker pages and transcripts	publication	talk titles and events, with years
+4	Podcasts and interviews	web search "<name>" podcast OR interview; fetch-text.mjs on show notes and transcripts	none (spoken, not written)	topics they are known for
+5	Social profiles they named	fetch-text.mjs on the public profile page only	public-channel	how they describe themselves
+6	Professional profile	only the public summary the user names; never anything behind a login	none	current and past roles

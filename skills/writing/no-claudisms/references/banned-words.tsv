@@ -1,0 +1,61 @@
+# category	pattern (ERE, matched as a whole word, case-insensitive)	write instead
+# Single words. Multi-word phrases live in banned-phrases.tsv and claudisms.md.
+ai-vocabulary	delv(e|es|ed|ing)	look at, examine, or cut
+ai-vocabulary	tapestr(y|ies)	name the actual parts
+ai-vocabulary	testament	"shows", or cut
+ai-vocabulary	underscor(e|es|ed|ing)	"shows", or cut (a literal underscore character is fine)
+ai-vocabulary	pivotal	cut, or give the reason it mattered as a fact
+ai-vocabulary	crucial(ly)?	say what depends on it
+ai-vocabulary	foster(s|ed|ing)?	"support", "help", "build"
+ai-vocabulary	bolster(s|ed|ing)?	"strengthen", "support"
+ai-vocabulary	boast(s|ed|ing)?	"has"
+ai-vocabulary	showcas(e|es|ed|ing)	"show"
+ai-vocabulary	intricate|intricac(y|ies)	"detailed", or name the detail
+ai-vocabulary	interplay	say how the two things affect each other
+ai-vocabulary	meticulous(ly)?	cut, or say what was checked
+ai-vocabulary	multifaceted	name the parts
+ai-vocabulary	vibrant	give a concrete detail
+ai-vocabulary	garner(s|ed|ing)?	"get", "win", "attract"
+ai-vocabulary	enhanc(e|es|ed|ing|ement|ements)	say what improved and by how much
+ai-vocabulary	resonat(e|es|ed|ing)	say who agreed or reacted, and how
+ai-vocabulary	realms?	"area", "field"
+ai-vocabulary	embark(s|ed|ing)?	"start"
+ai-vocabulary	unleash(es|ed|ing)?	say what it does
+ai-vocabulary	harness(es|ed|ing)?	"use"
+ai-vocabulary	unlock(s|ed|ing)?	say what it lets you do (literal locks are fine)
+ai-vocabulary	landscapes?	name the field or market (literal scenery is fine)
+ai-vocabulary	navigat(e|es|ed|ing)	"handle", "deal with", "get through" (literal navigation is fine)
+ai-vocabulary	journey	"process", or name the steps (literal trips are fine)
+ai-vocabulary	myriad	"many", or give the number
+ai-vocabulary	plethora	"many", or give the number
+ai-vocabulary	paramount	say what it outranks and why
+ai-vocabulary	elevat(e|es|ed|ing)	"improve", "raise" (literal height is fine)
+ai-vocabulary	substrate	name the base layer
+ai-vocabulary	throughline	state the common point
+ai-vocabulary	load-bearing	say what breaks without it
+hype	seamless(ly)?	say what no longer breaks
+hype	robust	say what it survives
+hype	holistic	say what it covers
+hype	transformative	say what changed
+hype	groundbreaking	say what was new
+hype	game-?changing	say what changed
+hype	cutting-edge	name the technique or version
+hype	state-of-the-art	name the technique or version
+hype	best-in-class	give the comparison
+hype	world-class	give the comparison
+hype	synerg(y|ies)	say how the parts work together
+corporate	utili[sz](e|es|ed|ing|ation)	"use"
+corporate	facilitat(e|es|ed|ing)	"help", "let", "run"
+corporate	streamlin(e|es|ed|ing)	say what was removed or got faster
+corporate	empower(s|ed|ing)?	"let", "help"
+corporate	leverag(e|es|ed|ing)	"use" (as a verb)
+transition	moreover	cut, or "and" / "also"
+transition	furthermore	cut, or "and" / "also"
+transition	additionally	cut, or "also"
+transition	notably	cut; let the fact stand
+transition	importantly	cut; let the fact stand
+transition	essentially	cut
+transition	fundamentally	cut
+transition	ultimately	cut
+self-qualifier	honestly	cut (it implies the other sentences are not honest)
+self-qualifier	quietly	cut, or say what happened and who noticed

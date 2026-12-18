@@ -1,0 +1,136 @@
+# Default licence policy for oss-legal-review.
+#
+# THIS IS A DEFAULT, NOT LAW, AND NOT LEGAL ADVICE. It is tuned for one case:
+# publishing or contributing to a project under a permissive licence (MIT,
+# Apache-2.0, BSD and similar). A project that is itself GPL, or that never
+# distributes its dependencies, would want different rows. Edit freely, or
+# pass your own copy with classify-licenses.mjs --policy <file>.
+#
+# Format: one rule per line, tab separated, four columns:
+#   pattern <TAB> verdict <TAB> class <TAB> note
+# pattern  An SPDX licence id (matched case-insensitively), or "re:" followed
+#          by a JavaScript regular expression (matched case-insensitively
+#          against the whole licence string as the tool reported it).
+# verdict  PASS | FLAG | LEGAL-REVIEW
+# class    a short label that shows up in the output
+# note     what the reviewer should do with it
+#
+# First matching rule wins, so order matters: specific rows before broad
+# regexes. Anything that matches no rule is LEGAL-REVIEW (unknown licence).
+# Lines starting with # and blank lines are ignored.
+#
+# Verdicts:
+#   PASS          compatible with a permissive release; keep the notice.
+#   FLAG          fix before going ahead (remove, replace, rewrite).
+#   LEGAL-REVIEW  a person decides: your legal counsel or the maintainers.
+
+# ---- No licence information ---------------------------------------------
+NOASSERTION	LEGAL-REVIEW	unknown	No licence asserted. Unknown is not permissive: find the real licence.
+NONE	LEGAL-REVIEW	unknown	No licence. All rights reserved by default: find the author's terms.
+UNKNOWN	LEGAL-REVIEW	unknown	Tool could not tell. Find the real licence.
+UNLICENSED	LEGAL-REVIEW	unknown	npm UNLICENSED means no rights are granted (proprietary).
+re:^\s*$	LEGAL-REVIEW	unknown	Empty licence field. Find the real licence.
+re:^LicenseRef-	LEGAL-REVIEW	custom	Custom licence text. Read it; a person decides.
+re:^custom	LEGAL-REVIEW	custom	Custom licence text. Read it; a person decides.
+
+# ---- Non-commercial and no-derivatives -----------------------------------
+re:^CC-BY-NC	FLAG	non-commercial	Non-commercial terms. Adaptations inherit the restriction. Remove or replace.
+re:non.?commercial	FLAG	non-commercial	Non-commercial terms. Remove or replace.
+re:research.?(use|only|purposes)	FLAG	non-commercial	Research-only terms. Remove or replace.
+re:^PolyForm-	FLAG	non-commercial	PolyForm terms limit who may use it. Remove or replace.
+re:^CC-BY-ND	FLAG	no-derivatives	No-derivatives terms: you may not modify it. Remove or replace.
+
+# ---- Source-available (not open source) ----------------------------------
+BUSL-1.1	FLAG	source-available	Business Source License: production use restricted until the change date.
+re:^BUSL	FLAG	source-available	Business Source License: production use restricted.
+re:business source	FLAG	source-available	Business Source License: production use restricted.
+SSPL-1.0	FLAG	source-available	Server Side Public License: not OSI approved; service-offering condition.
+re:server side public	FLAG	source-available	Server Side Public License.
+Elastic-2.0	FLAG	source-available	Elastic License 2.0: managed-service and licence-key limits.
+re:elastic license	FLAG	source-available	Elastic License: managed-service limits.
+re:commons.?clause	FLAG	source-available	Commons Clause forbids selling the software. Not open source.
+
+# ---- Weak copyleft (decide per use, so a person decides) -----------------
+re:^LGPL-	LEGAL-REVIEW	weak-copyleft	LGPL. Dynamic vs static linking and relinking duties: do not guess.
+re:lesser general public	LEGAL-REVIEW	weak-copyleft	LGPL. Do not guess about linking.
+re:library general public	LEGAL-REVIEW	weak-copyleft	LGPL (old name). Do not guess about linking.
+re:\bLGPL	LEGAL-REVIEW	weak-copyleft	LGPL. Do not guess about linking.
+re:^MPL-	LEGAL-REVIEW	weak-copyleft	MPL: file-level copyleft. Modified MPL files stay MPL.
+re:mozilla public	LEGAL-REVIEW	weak-copyleft	MPL: file-level copyleft.
+re:^EPL-	LEGAL-REVIEW	weak-copyleft	EPL: module-level copyleft.
+re:eclipse public	LEGAL-REVIEW	weak-copyleft	EPL: module-level copyleft.
+re:^CDDL-	LEGAL-REVIEW	weak-copyleft	CDDL: file-level copyleft.
+re:^CPL-1\.0$	LEGAL-REVIEW	weak-copyleft	Common Public License: weak copyleft.
+MS-RL	LEGAL-REVIEW	weak-copyleft	Microsoft Reciprocal License: file-level copyleft.
+re:^CECILL-C	LEGAL-REVIEW	weak-copyleft	CeCILL-C: weak copyleft.
+re:^CDLA-Sharing	LEGAL-REVIEW	weak-copyleft	Data licence with share-alike terms.
+re:^ODbL	LEGAL-REVIEW	weak-copyleft	Open Database License: share-alike for the database.
+OFL-1.1	PASS	font	SIL Open Font License: fine for bundling unmodified fonts. Modified fonts stay OFL.
+re:^OFL-	PASS	font	SIL Open Font License: fine for bundling unmodified fonts.
+
+# ---- Strong copyleft (FLAG when vendored or combined into the release) ----
+re:^AGPL	FLAG	strong-copyleft	AGPL: network copyleft. Remove if vendored or combined.
+re:affero	FLAG	strong-copyleft	AGPL: network copyleft.
+re:^GPL-	FLAG	strong-copyleft	GPL: copyleft covers combined works. Remove if vendored or statically combined.
+re:general public license	FLAG	strong-copyleft	GPL. Remove if vendored or statically combined.
+re:\bGPL	FLAG	strong-copyleft	GPL. Remove if vendored or statically combined.
+re:^CC-BY-SA	FLAG	share-alike	CC BY-SA: share-alike. Stack Overflow posts use this. Remove, rewrite, or relicense the project.
+re:^OSL-	FLAG	strong-copyleft	Open Software License: copyleft including network use.
+re:^RPL-	FLAG	strong-copyleft	Reciprocal Public License.
+re:^EUPL-	FLAG	strong-copyleft	EUPL: copyleft with a compatibility list. Remove or have a person decide.
+re:^CECILL-(1|2)	FLAG	strong-copyleft	CeCILL v1/v2: GPL-style copyleft.
+re:^GFDL-	FLAG	strong-copyleft	GNU Free Documentation License.
+re:^Parity-	FLAG	strong-copyleft	Parity: copyleft beyond the GPL.
+Sleepycat	FLAG	strong-copyleft	Sleepycat: source must be offered for software that uses it.
+re:^QPL-	FLAG	strong-copyleft	Q Public License.
+
+# ---- Field-of-use or ethical restrictions --------------------------------
+re:^Hippocratic	LEGAL-REVIEW	field-of-use	Ethical-use terms. Not open source by the OSI definition.
+JSON	LEGAL-REVIEW	field-of-use	JSON licence: "shall be used for Good, not Evil". Many reviewers reject it.
+re:openrail|\brail\b	LEGAL-REVIEW	field-of-use	Responsible AI licence: use-based restrictions travel with the artefact.
+
+# ---- Public domain and permissive (Blue Oak Gold/Silver/Bronze et al) ----
+CC0-1.0	PASS	public-domain	Public domain dedication.
+Unlicense	PASS	public-domain	Public domain dedication.
+0BSD	PASS	permissive
+MIT-0	PASS	permissive
+PDDL-1.0	PASS	public-domain	Open Data Commons public domain dedication.
+CC-PDDC	PASS	public-domain
+BlueOak-1.0.0	PASS	permissive
+MIT	PASS	permissive
+re:^MIT-	PASS	permissive	MIT variant: check the variant text for extra conditions.
+re:^mit( license)?$	PASS	permissive	Non-SPDX spelling of MIT.
+re:^(the )?mit license	PASS	permissive	Non-SPDX spelling of MIT.
+X11	PASS	permissive
+Apache-2.0	PASS	permissive	Carry its NOTICE file forward if it has one.
+re:^apache( software)?( license)?,?( version)? ?2(\.0)?$	PASS	permissive	Non-SPDX spelling of Apache-2.0. Carry its NOTICE forward.
+re:^apache software license$	PASS	permissive	Python classifier; usually Apache-2.0. Confirm the version.
+re:^Apache-1	PASS	permissive	Old Apache licence with an advertising-style acknowledgement.
+re:^BSD-2-Clause	PASS	permissive
+re:^BSD-3-Clause	PASS	permissive
+re:^BSD-4-Clause	PASS	permissive	Has an advertising clause: keep the acknowledgement.
+re:^bsd( license)?$	PASS	permissive	Unspecified BSD. Confirm the clause count.
+re:^BSD-1-Clause	PASS	permissive
+ISC	PASS	permissive
+Zlib	PASS	permissive
+BSL-1.0	PASS	permissive	Boost Software License (not BUSL).
+UPL-1.0	PASS	permissive
+PostgreSQL	PASS	permissive
+NCSA	PASS	permissive
+curl	PASS	permissive
+re:^Python-2\.0	PASS	permissive
+PSF-2.0	PASS	permissive
+re:^python software foundation	PASS	permissive
+re:^Unicode-	PASS	permissive
+re:^Artistic-2\.0	PASS	permissive
+re:^ZPL-2	PASS	permissive
+re:^AFL-	PASS	permissive
+MulanPSL-2.0	PASS	permissive
+OpenSSL	PASS	permissive	Old OpenSSL/SSLeay licence: advertising clause.
+re:^libpng	PASS	permissive
+W3C	PASS	permissive
+Ruby	PASS	permissive	Dual-licensed with BSD-2-Clause.
+re:^ISC License	PASS	permissive
+re:^CDLA-Permissive	PASS	permissive	Permissive data licence.
+ODC-By-1.0	PASS	permissive	Attribution-only data licence.
+re:^CC-BY-[0-9]	PASS	attribution	Creative Commons Attribution: keep the credit. Meant for content, not code.

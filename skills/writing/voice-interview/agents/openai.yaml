@@ -1,0 +1,5 @@
+interface:
+  display_name: "Voice Interview"
+  short_description: "Fill gaps in my-voice by answering questions"
+policy:
+  allow_implicit_invocation: false
