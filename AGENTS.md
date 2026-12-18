@@ -31,7 +31,7 @@ Every change to a shipped skill ships with a changeset (`npx changeset`).
 
 A skill is a folder: `SKILL.md`, `agents/openai.yaml`, and optionally `scripts/` and `references/`. Scripts are Node 18+ `.mjs` files with no dependencies, invoked as `node scripts/<name>.mjs`, and must run on Windows, macOS and Linux. Each starts with a preflight that prints `LIMITATION: ...` and exits 4 when the environment cannot run it (missing tool, auth, network, writable folder, or an OS-only feature). Exit codes: 0 ok, 1 findings, 2 usage, 3 runtime error, 4 limitation. [ADR 0002](./docs/decisions/0002-cross-platform-node-scripts.md) records why. Prefer a script over an instruction wherever the work can be checked or done mechanically, so a skill behaves the same every run. `SKILL.md` says exactly when to run each script and what to do with each kind of result. Judgement that cannot be scripted is an ordered checklist with a fixed output format.
 
-Each skill is based on public sources, listed in a `## Sources` section in its `SKILL.md`. A skill folder whose sources require a different licence carries its own `LICENSE.md`.
+A skill that adapts public material, or relies on a documented method, file format or API, lists each source in a `## Sources` section in its `SKILL.md`. A skill built only from its own design (a template or a question list) needs none. A skill folder whose sources require a different licence carries its own `LICENSE.md`.
 
 ## Agent skills
 

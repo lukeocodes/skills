@@ -58,3 +58,10 @@ Follow them in order. Paths starting `scripts/` or `references/` are in this ski
 - Network access for `fetch-text.mjs` and `github.mjs`. Without it they print a `LIMITATION:` line and exit 4. Node's built-in `fetch` does not use `HTTP(S)_PROXY`.
 - `github.mjs` only: the GitHub CLI (`gh`) on PATH and logged in (`gh auth login`). Install it with `brew install gh` on macOS, `winget install GitHub.cli` on Windows, or your package manager on Linux.
 - The `my-voice` skill beside this one.
+
+## Sources
+
+APIs and conventions the scripts rely on; no text is reproduced.
+
+- GitHub Docs, [REST API: users](https://docs.github.com/en/rest/users/users) and [REST API: repositories](https://docs.github.com/en/rest/repos/repos): the public profile and repository fields `github.mjs` reads. CC BY 4.0.
+- IETF, [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309), the Robots Exclusion Protocol: what a site says automated clients may fetch, behind the "Never record" rule on automated access.
