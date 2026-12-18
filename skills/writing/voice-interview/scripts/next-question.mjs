@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Prints the next interview question whose profile block is still empty.
-// Usage: node next-question.mjs <my-voice SKILL.md> [--all]
+// Usage: node next-question.mjs <my-voice profile.md> [--all]
 // Output: `<key>\t<question>` per line, or `DONE` when every block has content.
 // Exit: 0 = printed, 2 = usage error, 3 = questions.tsv is missing, 4 = this environment cannot run it.
 
@@ -12,7 +12,7 @@ preflight(checkNode(18));
 
 const [file, flag] = process.argv.slice(2);
 if (!file || (flag !== undefined && flag !== "--all")) {
-  console.error("usage: next-question.mjs <my-voice SKILL.md> [--all]");
+  console.error("usage: next-question.mjs <my-voice profile.md> [--all]");
   process.exit(2);
 }
 if (!existsSync(file)) {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Replaces or appends to one marked block in the my-voice profile.
 //
-// Usage: node write-block.mjs <SKILL.md> <key> [--append] [--text "<content>" | --file <path>]
+// Usage: node write-block.mjs <profile.md> <key> [--append] [--text "<content>" | --file <path>]
 //
 // The content comes from --text, from --file (UTF-8), or else from stdin. --text and --file
 // avoid shells that re-encode piped text (Windows PowerShell 5.1 sends ASCII to native commands).
@@ -19,7 +19,7 @@ import { checkNode, checkWritable, preflight, readText } from "./lib/preflight.m
 preflight(checkNode(18));
 
 const usage = () => {
-  console.error('usage: write-block.mjs <SKILL.md> <key> [--append] [--text "<content>" | --file <path>] (else stdin)');
+  console.error('usage: write-block.mjs <profile.md> <key> [--append] [--text "<content>" | --file <path>] (else stdin)');
   process.exit(2);
 };
 

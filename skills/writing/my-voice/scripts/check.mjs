@@ -6,7 +6,8 @@
 // Prints one line per hit as `HIT <check>: <detail>` and exits 1 on any hit.
 // Prints `NOTE ...` for things worth a look that are not failures.
 // Measured checks only run when the register has 20 or more samples.
-// Without a dir, the profile is found with locate.mjs.
+// Without a dir, the profile is found with locate.mjs. With no profile yet, only the checks that
+// need no profile data run.
 //
 // Exit: 0 = clean, 1 = hits, 2 = usage error, 3 = the profile could not be read,
 // 4 = this environment cannot run it.
@@ -35,6 +36,10 @@ function locate() {
     encoding: "utf8",
     shell: false,
   });
+  if (r.status === 1) {
+    console.log(`NOTE no profile yet (${r.stderr.trim()}); only profile-free checks ran`);
+    return null;
+  }
   if (r.status !== 0) {
     process.stderr.write(r.stderr || `locate.mjs failed: ${r.error ? r.error.message : `exit ${r.status}`}\n`);
     process.exit(r.status === 4 ? 4 : 3);
@@ -43,11 +48,12 @@ function locate() {
 }
 
 const dir = dirArg || locate();
-if (!existsSync(join(dir, "SKILL.md"))) {
-  console.error(`no SKILL.md in ${dir}`);
-  process.exit(dirArg ? 2 : 3);
+if (dirArg && !existsSync(join(dir, "profile.md"))) {
+  console.error(`no profile.md in ${dir}`);
+  process.exit(2);
 }
-const profile = readText(join(dir, "SKILL.md")).replace(/\r\n?/g, "\n");
+const PROFILE = dir ? join(dir, "profile.md") : "";
+const profile = dir ? readText(PROFILE).replace(/\r\n?/g, "\n") : "";
 const draft = readText(draftPath).replace(/\r\n?/g, "\n");
 const lower = draft.toLowerCase();
 
@@ -76,7 +82,7 @@ let target = null;
 try {
   target = mText ? JSON.parse(mText) : null;
 } catch (e) {
-  console.error(`the ${register}.measured block in ${join(dir, "SKILL.md")} is not JSON (${e.message}). Re-run ingest.mjs to rewrite it.`);
+  console.error(`the ${register}.measured block in ${PROFILE} is not JSON (${e.message}). Re-run ingest.mjs to rewrite it.`);
   process.exit(3);
 }
 if (!target || target.samples < 20) {

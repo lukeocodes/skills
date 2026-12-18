@@ -39,7 +39,7 @@ Follow them in order. Paths starting `scripts/` are in this skill's folder. `MV`
 
    `--out` writes UTF-8 on every shell; a pipe (`extract.mjs ... | ingest.mjs <DIR>`) also works outside Windows PowerShell 5.1, which re-encodes piped text. Report the per-register counts `ingest.mjs` prints, then delete the temp file.
 
-4. **Describe each register that has 20 or more samples.** Read up to 40 samples from `<DIR>/samples/<register>.jsonl`, spread across the file. Then write each block below with `node MV/scripts/write-block.mjs <DIR>/SKILL.md <key> --append --file <lines file>`, where the lines file is a UTF-8 file you wrote in the system temp folder (`--text "<lines>"` also works for one line):
+4. **Describe each register that has 20 or more samples.** Read up to 40 samples from `<DIR>/samples/<register>.jsonl`, spread across the file. Then write each block below with `node MV/scripts/write-block.mjs <DIR>/profile.md <key> --append --file <lines file>`, where the lines file is a UTF-8 file you wrote in the system temp folder (`--text "<lines>"` also works for one line):
 
    | Block | Write | Format |
    |---|---|---|
@@ -49,7 +49,7 @@ Follow them in order. Paths starting `scripts/` are in this skill's folder. `MV`
 
    Do not describe registers with fewer than 20 samples. Tell the user which ones need more.
 
-5. **Show the user the diff** of `<DIR>/SKILL.md` (every line you added) and ask them to confirm or strike lines. Remove struck lines with `write-block.mjs` (without `--append`, passing the corrected block with `--file`).
+5. **Show the user the diff** of `<DIR>/profile.md` (every line you added) and ask them to confirm or strike lines. Remove struck lines with `write-block.mjs` (without `--append`, passing the corrected block with `--file`).
 
 ## Privacy
 
