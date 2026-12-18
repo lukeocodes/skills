@@ -48,7 +48,7 @@ Start from the `RISKY` rows in `history.tsv` of category `model-or-binary`, `dat
 
 ## 3. Secrets and credentials
 
-Start from `gitleaks-findings.tsv` and `trufflehog.jsonl`, and the `RISKY ... secret` rows in `history.tsv`.
+Start from `gitleaks-findings.tsv` and `trufflehog-findings.tsv`, and the `RISKY ... secret` rows in `history.tsv`. Both findings files hold only where each secret is and which rule found it, never the value. To decide whether a finding is real, the user opens the file at that commit and line; do not print or read secret values yourself.
 
 - **3.1 The scan covered the right window.** Scenario B scanned all refs; A scanned the change; C scanned since the last audit. A secret deleted in a later commit is still in history and still counts.
 - **3.2 Every finding is triaged.** Each finding is marked real or false positive, with the reason. Do not paste secret values into the report.
