@@ -29,7 +29,7 @@ if (!dir || !existsSync(join(dir, "profile.md"))) {
 }
 preflight(checkWritable(join(dir, "samples"), "samples are stored in the profile folder"));
 
-const hash = (t) => createHash("sha1").update(t.trim()).digest("hex");
+const hash = (t) => createHash("sha256").update(t.trim()).digest("hex");
 const sdir = join(dir, "samples");
 mkdirSync(sdir, { recursive: true });
 
