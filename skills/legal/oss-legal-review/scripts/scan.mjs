@@ -196,12 +196,26 @@ function main() {
     const args = ["git", pathToFileURL(repo).href, "--json", "--no-update", "--results=verified,unverified,unknown"];
     if (from) args.push("--since-commit", from, "--branch", "HEAD");
     const r = run("trufflehog", args, { resolved: trufflehogPath });
-    write("trufflehog.jsonl", r.stdout);
+    // trufflehog's JSON holds each secret in full (Raw, RawV2). Only the location and the
+    // detector are kept, so no secret value is ever written to the evidence folder.
+    const rows = [];
+    for (const l of lines(r.stdout)) {
+      let x;
+      try {
+        x = JSON.parse(l);
+      } catch {
+        continue;
+      }
+      if (!x.SourceMetadata) continue;
+      const g = x.SourceMetadata.Data?.Git || {};
+      rows.push([x.DetectorName, x.Verified ? "verified" : "unverified", g.file, g.commit, g.line, g.email].map((v) => String(v ?? "").replace(/[\t\n]/g, " ")).join("\t") + "\n");
+    }
+    write("trufflehog-findings.tsv", rows.join(""));
     write("trufflehog.log", r.stderr + (r.error ? String(r.error) : ""));
     if (r.status === 0) {
       tool("trufflehog", "ran", ["trufflehog", ...args].join(" "));
-      const n = lines(r.stdout).filter((l) => l.includes('"SourceMetadata"')).length;
-      result("secrets-trufflehog", `${n} findings`, ev("trufflehog.jsonl"));
+      const n = rows.length;
+      result("secrets-trufflehog", `${n} findings`, ev("trufflehog-findings.tsv"));
       findings += n;
     } else tool("trufflehog", "failed", `see ${ev("trufflehog.log")}`);
   } else miss("trufflehog", hint("trufflehog"));
