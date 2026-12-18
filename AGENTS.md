@@ -38,3 +38,5 @@ A skill that adapts public material, or relies on a documented method, file form
 ### Triage labels
 
 Canonical names, unchanged. See `docs/agents/triage-labels.md`. Issues are judged against [`SCOPE.md`](./SCOPE.md).
+
+CI runs Snyk's skill scanner on every pull request and push to `main` (the `skill-scan` job in `.github/workflows/check.yml`), pinned to `snyk-agent-scan@0.5.17` so its issue codes match the audits on skills.sh. Fix every finding before merging. To run it locally: `SNYK_TOKEN=<token> uvx snyk-agent-scan@0.5.17 scan skills`. It sends each skill's content to Snyk's API.

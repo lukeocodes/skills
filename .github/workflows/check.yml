@@ -26,3 +26,28 @@ jobs:
 
       - name: Check frontmatter
         run: npm run check-frontmatter
+
+  skill-scan:
+    name: Snyk skill scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Skip without a token
+        if: env.SNYK_TOKEN == ''
+        run: echo "::warning::SNYK_TOKEN is not set (forks never get it), so the Snyk skill scan was skipped."
+
+      - name: Setup uv
+        if: env.SNYK_TOKEN != ''
+        uses: astral-sh/setup-uv@v6
+
+      # 0.5.17 reports the same issue codes (E004, W007, ...) as the audits on skills.sh.
+      # Each SKILL.md and its folder is sent to Snyk's API for analysis.
+      - name: Scan skills
+        if: env.SNYK_TOKEN != ''
+        run: uvx snyk-agent-scan@0.5.17 scan skills --ci --dangerously-run-mcp-servers
