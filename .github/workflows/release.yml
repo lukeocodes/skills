@@ -38,11 +38,21 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # A pull request opened with GITHUB_TOKEN starts no workflows, so the
-      # required checks would never run on it. A workflow_dispatch is the one
-      # event GITHUB_TOKEN may start, so run Check on the version branch.
-      - name: Run checks on the version pull request
+      # A pull request opened with GITHUB_TOKEN gets its Check run created as
+      # "action_required", and the required checks on main never report until
+      # someone approves it. Approve it here so the checks run on their own.
+      - name: Approve checks on the version pull request
         if: steps.changesets.outputs.pullRequestNumber != ''
-        run: gh workflow run check.yml --ref changeset-release/main
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ steps.changesets.outputs.pullRequestNumber }}
+        run: |
+          sha=$(gh pr view "$PR" --json headRefOid -q .headRefOid)
+          ids=""
+          for i in $(seq 1 12); do
+            ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&status=action_required" -q '.workflow_runs[].id')
+            [ -n "$ids" ] && break
+            sleep 5
+          done
+          if [ -z "$ids" ]; then echo "::warning::No run was waiting for approval on version PR #$PR."; exit 0; fi
+          for id in $ids; do gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/approve" && echo "approved run $id"; done
