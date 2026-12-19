@@ -20,6 +20,20 @@
 // Node 18+, no dependencies. Patterns are ASCII, as in the C-locale original.
 
 import { readFileSync, statSync } from 'node:fs';
+import { homedir as osHomedir, tmpdir as osTmpdir } from 'node:os';
+import { resolve as pathResolve, sep as pathSep } from 'node:path';
+
+// A path from the command line, resolved and limited to the current folder,
+// the home folder or a temp folder (the system one, or /tmp). Anything else exits 2 (usage).
+function safePath(p) {
+  const file = pathResolve(String(p));
+  if (!(file === process.cwd() || file.startsWith(process.cwd() + pathSep) || file.startsWith(osHomedir() + pathSep) || file.startsWith(osTmpdir() + pathSep) || file.startsWith('/tmp/') || file.startsWith('/private/tmp/'))) {
+    console.error(`path outside the current, home or temp folder: ${file}`);
+    process.exit(2);
+  }
+  return file;
+}
+
 
 const PLATFORM = { darwin: 'macOS', linux: 'Linux', win32: 'Windows' }[process.platform] || process.platform;
 let OUT = '';
@@ -177,7 +191,7 @@ function main() {
   preflight();
 
   let text;
-  try { text = readFileSync(file, 'utf8'); } catch (e) { err(`error: cannot read ${file}: ${e.message}`); die(3); }
+  try { text = readFileSync(safePath(file), 'utf8'); } catch (e) { err(`error: cannot read ${file}: ${e.message}`); die(3); }
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
   const lines = text.split(/\r?\n/);
   if (lines.length && lines[lines.length - 1] === '') lines.pop();

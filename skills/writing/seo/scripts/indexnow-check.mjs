@@ -24,7 +24,7 @@
 import { randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkNetwork, checkNode, preflight } from "./lib/preflight.mjs";
+import { checkNetwork, checkNode, preflight, safePath } from "./lib/preflight.mjs";
 
 preflight(checkNode(18));
 
@@ -43,7 +43,7 @@ if (argv.includes("--new")) {
   const key = randomBytes(16).toString("hex");
   const file = join(dir, `${key}.txt`);
   try {
-    writeFileSync(file, key, "utf8");
+    writeFileSync(safePath(file), key, "utf8");
   } catch (e) {
     console.error(`indexnow-check: could not write ${file}: ${e.message}`);
     process.exit(3);
@@ -61,7 +61,7 @@ if (!site || !keyFile) {
 }
 let key;
 try {
-  key = readFileSync(keyFile, "utf8").replace(/^\uFEFF/, "").trim();
+  key = readFileSync(safePath(keyFile), "utf8").replace(/^\uFEFF/, "").trim();
 } catch (e) {
   console.error(`indexnow-check: could not read ${keyFile}: ${e.message}`);
   process.exit(3);

@@ -10,7 +10,7 @@
 
 import { appendFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { checkNetwork, checkNode, checkWritable, preflight } from "./lib/preflight.mjs";
+import { checkNetwork, checkNode, checkWritable, preflight, safePath } from "./lib/preflight.mjs";
 
 preflight(checkNode(18));
 
@@ -69,7 +69,7 @@ const output = register
   : `TITLE: ${title}\nURL: ${res.url}\n\n${text.slice(0, Number(max))}\n`;
 if (outFile) {
   try {
-    appendFileSync(outFile, output, "utf8");
+    appendFileSync(safePath(outFile), output, "utf8");
   } catch (e) {
     console.error(`could not write ${outFile}: ${e.message}`);
     process.exit(3);

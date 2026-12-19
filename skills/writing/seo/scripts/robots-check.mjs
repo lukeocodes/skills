@@ -20,7 +20,7 @@
 // (no network, old Node).
 
 import { readFileSync, existsSync } from "node:fs";
-import { checkNetwork, checkNode, preflight } from "./lib/preflight.mjs";
+import { checkNetwork, checkNode, preflight, safePath } from "./lib/preflight.mjs";
 
 preflight(checkNode(18));
 
@@ -59,7 +59,7 @@ if (!src || (only && !["web", "answer"].includes(only))) {
 }
 
 let text = "";
-if (existsSync(src)) text = readFileSync(src, "utf8").replace(/^\uFEFF/, "");
+if (existsSync(src)) text = readFileSync(safePath(src), "utf8").replace(/^\uFEFF/, "");
 else {
   let url;
   try {

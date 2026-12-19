@@ -18,7 +18,7 @@
 import { readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
-import { EXIT, Preflight, die, git, lines, run, which } from "./lib/common.mjs";
+import { EXIT, Preflight, safePath, die, git, lines, run, which } from "./lib/common.mjs";
 
 const VENDOR_DIRS = new Set(["vendor", "vendored", "third_party", "third-party", "thirdparty", "external", "extern"]);
 const SKIP_WALK = new Set([".git", "node_modules", "target", ".venv", "venv", "dist", "build"]);
@@ -51,7 +51,7 @@ function walk(root) {
   while (stack.length) {
     const d = stack.pop();
     let entries;
-    try { entries = readdirSync(d, { withFileTypes: true }); } catch { continue; }
+    try { entries = readdirSync(safePath(d), { withFileTypes: true }); } catch { continue; }
     for (const e of entries) {
       const p = join(d, e.name);
       if (e.isDirectory()) { if (!SKIP_WALK.has(e.name)) stack.push(p); }
@@ -107,7 +107,7 @@ function main() {
   pf.node();
   pf.finish();
   try {
-    for (const r of detectEcosystems(repo)) console.log(r.join("\t"));
+    for (const r of detectEcosystems(safePath(repo))) console.log(r.join("\t"));
   } catch (e) {
     die(EXIT.RUNTIME, `detect-ecosystems: ${e.message}`);
   }

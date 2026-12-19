@@ -9,7 +9,7 @@
 // Exit: 0 = printed, 2 = usage error, 3 = could not write --out, 4 = this environment cannot run it.
 
 import { existsSync, statSync, writeFileSync } from "node:fs";
-import { checkNode, preflight, readText, splitLines } from "./lib/preflight.mjs";
+import { checkNode, preflight, readText, safePath, splitLines } from "./lib/preflight.mjs";
 
 preflight(checkNode(18));
 
@@ -22,13 +22,13 @@ if (argv.length !== 1 || (o !== -1 && !out) || !existsSync(argv[0]) || !statSync
 }
 
 const MARKER = /^[ \t\v\f\r]*<!--[ \t\v\f\r]*role:[ \t\v\f\r]*[A-Za-z0-9_-]+[ \t\v\f\r]*-->[ \t\v\f\r]*$/;
-const lines = splitLines(readText(argv[0]));
+const lines = splitLines(readText(safePath(argv[0])));
 if (lines.length && lines[lines.length - 1] === "") lines.pop();
 const text = lines.filter((l) => !MARKER.test(l)).map((l) => l + "\n").join("");
 
 if (out) {
   try {
-    writeFileSync(out, text, "utf8");
+    writeFileSync(safePath(out), text, "utf8");
   } catch (e) {
     console.error(`could not write ${out}: ${e.message}`);
     process.exit(3);

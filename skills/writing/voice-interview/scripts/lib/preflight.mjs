@@ -6,8 +6,8 @@
 // and the script exits 4.
 
 import { accessSync, constants, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { delimiter, dirname, join } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { delimiter, dirname, join, resolve, sep } from "node:path";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
@@ -17,6 +17,17 @@ export const PLATFORM =
   { win32: "Windows", darwin: "macOS", linux: "Linux" }[process.platform] || process.platform;
 
 export const limitation = (what, why, todo) => `LIMITATION: ${what}, on ${PLATFORM} (${why}). ${todo}`;
+
+// A path from the command line, resolved and limited to the current folder,
+// the home folder or a temp folder (the system one, or /tmp). Anything else exits 2 (usage).
+export function safePath(p) {
+  const file = resolve(String(p));
+  if (!(file === process.cwd() || file.startsWith(process.cwd() + sep) || file.startsWith(homedir() + sep) || file.startsWith(tmpdir() + sep) || file.startsWith("/tmp/") || file.startsWith("/private/tmp/"))) {
+    console.error(`path outside the current, home or temp folder: ${file}`);
+    process.exit(EXIT.USAGE);
+  }
+  return file;
+}
 
 // Prints every problem (strings, or null for none) and exits 4 if there is at least one.
 export function preflight(...problems) {
