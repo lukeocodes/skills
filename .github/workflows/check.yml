@@ -79,4 +79,4 @@ jobs:
           node-version: 20
       - name: Scan scripts
         if: env.SNYK_TOKEN != ''
-        run: npx --yes snyk@1.1309.0 code test --severity-threshold=high
+        run: npx --yes snyk@1.1309.0 code test
