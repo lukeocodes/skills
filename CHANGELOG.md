@@ -1,0 +1,15 @@
+# lukeocodes-skills
+
+## 0.1.0
+
+### Minor Changes
+
+- [`47d7183`](https://github.com/lukeocodes/skills/commit/47d71835df97b5deb7e1a32da030f60a919c5199) Thanks [@lukeocodes](https://github.com/lukeocodes)! - Add the `engineering` bucket: `prove-root-cause` and `watch-pr`. Every skill script is now Node 18+ and runs on Windows, macOS and Linux, with a preflight that reports environment limits (exit 4) before doing any work.
+
+- [`47d7183`](https://github.com/lukeocodes/skills/commit/47d71835df97b5deb7e1a32da030f60a919c5199) Thanks [@lukeocodes](https://github.com/lukeocodes)! - Add the `legal` bucket with `oss-legal-review`: scripted licence, secrets, history and provenance clearance before open source work, with a fixed checklist and a PASS, FLAG or LEGAL-REVIEW report.
+
+- [`47d7183`](https://github.com/lukeocodes/skills/commit/47d71835df97b5deb7e1a32da030f60a919c5199) Thanks [@lukeocodes](https://github.com/lukeocodes)! - Add the `writing` bucket: `my-voice` with `voice-from-samples`, `voice-from-web` and `voice-interview`, plus `no-claudisms`, `writing-formula`, `elements-of-style`, `diataxis`, `seo` and `aeo`.
+
+### Patch Changes
+
+- [`980a2cb`](https://github.com/lukeocodes/skills/commit/980a2cbcaae3b90bc90087da027e39cacb345bfb) Thanks [@lukeocodes](https://github.com/lukeocodes)! - List sources in `prove-root-cause`, `watch-pr`, `voice-from-samples` and `voice-from-web`.
