@@ -9,7 +9,7 @@
     {
       "name": "lukeocodes-skills",
       "source": "./",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "description": "Luke Oliff's agent skills: writing as you, writing well, engineering habits that hold up, and open source clearance.",
       "keywords": [
         "skills",
