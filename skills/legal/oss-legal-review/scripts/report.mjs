@@ -14,7 +14,7 @@
 
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { EXIT, Preflight, die, lines, readText } from "./lib/common.mjs";
+import { EXIT, Preflight, safePath, die, lines, readText } from "./lib/common.mjs";
 
 const USAGE = "usage: node report.mjs <A|B|C> <target> [--evidence <dir>]";
 const NAMES = { A: "A (contribution to a third-party project)", B: "B (publishing your own repo)", C: "C (refreshing an already-public repo)" };
@@ -36,14 +36,14 @@ function main() {
   let history = [];
   if (evidence) {
     try {
-      for (const l of lines(readText(join(evidence, "scope.tsv")))) { const [k, ...v] = l.split("\t"); if (k) scope[k] = v.join("\t"); }
-      for (const l of lines(readText(join(evidence, "summary.tsv")))) {
+      for (const l of lines(readText(safePath(join(evidence, "scope.tsv"))))) { const [k, ...v] = l.split("\t"); if (k) scope[k] = v.join("\t"); }
+      for (const l of lines(readText(safePath(join(evidence, "summary.tsv"))))) {
         const c = l.split("\t");
         if (c[0] === "TOOL" && c[2] === "ran") tools.push(c[1]);
         if (c[0] === "RESULT") results[c[1]] = { detail: c[2], file: c[3] };
         if (c[0] === "MISSING") missing.push(c[1]);
       }
-      history = lines(readText(join(evidence, "history.tsv")));
+      history = lines(readText(safePath(join(evidence, "history.tsv"))));
     } catch (e) {
       die(EXIT.RUNTIME, `report: cannot read evidence in ${evidence}: ${e.message}`);
     }

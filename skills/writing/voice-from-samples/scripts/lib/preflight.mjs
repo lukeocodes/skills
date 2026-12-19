@@ -19,10 +19,10 @@ export const PLATFORM =
 export const limitation = (what, why, todo) => `LIMITATION: ${what}, on ${PLATFORM} (${why}). ${todo}`;
 
 // A path from the command line, resolved and limited to the current folder,
-// the home folder or the temp folder. Anything else exits 2 (usage).
+// the home folder or a temp folder (the system one, or /tmp). Anything else exits 2 (usage).
 export function safePath(p) {
   const file = resolve(String(p));
-  if (!(file.startsWith(process.cwd() + sep) || file.startsWith(homedir() + sep) || file.startsWith(tmpdir() + sep))) {
+  if (!(file === process.cwd() || file.startsWith(process.cwd() + sep) || file.startsWith(homedir() + sep) || file.startsWith(tmpdir() + sep) || file.startsWith("/tmp/") || file.startsWith("/private/tmp/"))) {
     console.error(`path outside the current, home or temp folder: ${file}`);
     process.exit(EXIT.USAGE);
   }

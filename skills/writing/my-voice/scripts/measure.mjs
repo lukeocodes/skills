@@ -11,7 +11,7 @@
 // Exit: 0 = printed, 2 = usage error or a line that is not JSON, 4 = this environment cannot run it.
 
 import { existsSync, readFileSync } from "node:fs";
-import { checkNode, isMain, preflight, readText, splitLines } from "./lib/preflight.mjs";
+import { checkNode, isMain, preflight, readText, safePath, splitLines } from "./lib/preflight.mjs";
 
 export const REGISTERS = ["dm", "public-channel", "private-channel", "publication", "formal"];
 
@@ -104,7 +104,7 @@ export function readSamples(files) {
       console.error(`no such file: ${f}`);
       process.exit(2);
     }
-    const text = f === null ? readFileSync(0, "utf8").replace(/^\uFEFF/, "") : readText(f);
+    const text = f === null ? readFileSync(0, "utf8").replace(/^\uFEFF/, "") : readText(safePath(f));
     splitLines(text).forEach((line, i) => {
       if (!line.trim()) return;
       try {

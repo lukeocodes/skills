@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { REGISTERS, measure, readSamples } from "./measure.mjs";
-import { checkNode, checkWritable, preflight, readText, splitLines } from "./lib/preflight.mjs";
+import { checkNode, checkWritable, preflight, readText, safePath, splitLines } from "./lib/preflight.mjs";
 
 preflight(checkNode(18));
 
@@ -36,7 +36,7 @@ mkdirSync(sdir, { recursive: true });
 const load = (r) => {
   const f = join(sdir, `${r}.jsonl`);
   if (!existsSync(f)) return [];
-  return splitLines(readText(f))
+  return splitLines(readText(safePath(f)))
     .filter((l) => l.trim())
     .map((l) => JSON.parse(l));
 };
@@ -68,7 +68,7 @@ const writeBlock = fileURLToPath(new URL("./write-block.mjs", import.meta.url));
 for (const r of REGISTERS) {
   if (store[r].length === 0) continue;
   try {
-    writeFileSync(join(sdir, `${r}.jsonl`), store[r].map((s) => JSON.stringify(s)).join("\n") + "\n");
+    writeFileSync(safePath(join(sdir, `${r}.jsonl`)), store[r].map((s) => JSON.stringify(s)).join("\n") + "\n");
   } catch (e) {
     console.error(`could not write ${join(sdir, `${r}.jsonl`)}: ${e.message}`);
     process.exit(3);

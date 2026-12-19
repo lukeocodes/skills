@@ -17,7 +17,7 @@
 
 import { existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, extname, join, resolve } from "node:path";
-import { checkGh, checkNetwork, checkNode, checkWritable, preflight, readText, run as runCmd } from "./lib/preflight.mjs";
+import { checkGh, checkNetwork, checkNode, checkWritable, preflight, readText, run as runCmd, safePath } from "./lib/preflight.mjs";
 
 preflight(checkNode(18));
 
@@ -181,7 +181,7 @@ try {
 const body = lines.join("");
 if (outFile) {
   try {
-    writeFileSync(outFile, body, "utf8");
+    writeFileSync(safePath(outFile), body, "utf8");
   } catch (e) {
     console.error(`could not write ${outFile}: ${e.message}`);
     process.exit(3);

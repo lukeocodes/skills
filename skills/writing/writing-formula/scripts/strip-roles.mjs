@@ -28,7 +28,7 @@ const text = lines.filter((l) => !MARKER.test(l)).map((l) => l + "\n").join("");
 
 if (out) {
   try {
-    writeFileSync(out, text, "utf8");
+    writeFileSync(safePath(out), text, "utf8");
   } catch (e) {
     console.error(`could not write ${out}: ${e.message}`);
     process.exit(3);
