@@ -26,3 +26,34 @@ jobs:
 
       - name: Check frontmatter
         run: npm run check-frontmatter
+
+  skill-scan:
+    name: Snyk skill scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+    defaults:
+      run:
+        shell: bash -o pipefail {0}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Skip without a token
+        if: env.SNYK_TOKEN == ''
+        run: echo "::warning::SNYK_TOKEN is not set (forks never get it), so the Snyk skill scan was skipped."
+
+      - name: Setup uv
+        if: env.SNYK_TOKEN != ''
+        uses: astral-sh/setup-uv@v6
+
+      # The scanner finds skill folders one level below each path it is given, so it gets
+      # every bucket folder. Each skill's files are sent to Snyk's API for analysis.
+      # X007 (the free tier's daily limit) warns instead of failing the build.
+      - name: Scan skills
+        if: env.SNYK_TOKEN != ''
+        run: |
+          uvx snyk-agent-scan@0.7.4 scan skills/*/ --ci --dangerously-run-mcp-servers --ignore-failure-codes X007 2>&1 | tee scan.log
+          if grep -q "X007" scan.log; then echo "::warning::Snyk's daily limit was reached, so some skills were not scanned."; fi
