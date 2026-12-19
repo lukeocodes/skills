@@ -14,6 +14,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,6 +28,7 @@ jobs:
         run: npm ci
 
       - name: Create Version Pull Request
+        id: changesets
         uses: changesets/action@v1
         with:
           version: npm run version
@@ -35,3 +37,12 @@ jobs:
           title: "chore: version skills"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # A pull request opened with GITHUB_TOKEN starts no workflows, so the
+      # required checks would never run on it. A workflow_dispatch is the one
+      # event GITHUB_TOKEN may start, so run Check on the version branch.
+      - name: Run checks on the version pull request
+        if: steps.changesets.outputs.pullRequestNumber != ''
+        run: gh workflow run check.yml --ref changeset-release/main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
