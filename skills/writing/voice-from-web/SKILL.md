@@ -37,8 +37,8 @@ Follow them in order. Paths starting `scripts/` or `references/` are in this ski
 4. **Record facts.** For each kept fact, append one line to `person.about`, then add its URL to `person.sources`:
 
    ```bash
-   node MV/scripts/write-block.mjs <DIR>/SKILL.md person.about --append --text "- <fact> (<url>)"
-   node MV/scripts/write-block.mjs <DIR>/SKILL.md person.sources --append --text "- <url>"
+   node MV/scripts/write-block.mjs <DIR>/profile.md person.about --append --text "- <fact> (<url>)"
+   node MV/scripts/write-block.mjs <DIR>/profile.md person.sources --append --text "- <url>"
    ```
 
    If `person.name` is empty, write the confirmed name to it (without `--append`).

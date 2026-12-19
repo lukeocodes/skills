@@ -2,6 +2,7 @@
 // Adds writing samples to the profile and refreshes every measured block.
 //
 // Usage: node ingest.mjs <my-voice dir> [samples.jsonl ...]   (reads stdin when no file is given)
+//   <my-voice dir> is the folder locate.mjs prints; it must hold profile.md.
 //   Each line: {"register": "dm", "text": "...", "source": "..."}
 //
 // Samples are stored in <dir>/samples/<register>.jsonl, de-duplicated by
@@ -22,7 +23,7 @@ import { checkNode, checkWritable, preflight, readText, splitLines } from "./lib
 preflight(checkNode(18));
 
 const [dir, ...files] = process.argv.slice(2);
-if (!dir || !existsSync(join(dir, "SKILL.md"))) {
+if (!dir || !existsSync(join(dir, "profile.md"))) {
   console.error("usage: ingest.mjs <my-voice dir> [samples.jsonl ...]  (else stdin)");
   process.exit(2);
 }
@@ -74,7 +75,7 @@ for (const r of REGISTERS) {
   }
   const m = measure(store[r].map((s) => s.text));
   const block = "```json\n" + JSON.stringify(m, null, 2) + "\n```";
-  const res = spawnSync(process.execPath, [writeBlock, join(dir, "SKILL.md"), `${r}.measured`], {
+  const res = spawnSync(process.execPath, [writeBlock, join(dir, "profile.md"), `${r}.measured`], {
     input: block,
     stdio: ["pipe", "inherit", "inherit"],
     shell: false,

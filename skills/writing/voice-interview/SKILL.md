@@ -23,7 +23,7 @@ Paths starting `scripts/` are in this skill's folder. `MV` means the `my-voice` 
 2. **Get the next question.**
 
    ```bash
-   node scripts/next-question.mjs <DIR>/SKILL.md
+   node scripts/next-question.mjs <DIR>/profile.md
    ```
 
    It prints `<key><TAB><question>`, or `DONE`. On `DONE`, tell the user the profile has no empty blocks and stop.
@@ -42,7 +42,7 @@ Paths starting `scripts/` are in this skill's folder. `MV` means the `my-voice` 
    | `.examples` | One example per line, starting `> ` |
 
    ```bash
-   node MV/scripts/write-block.mjs <DIR>/SKILL.md <key> --append --text "<formatted answer>"
+   node MV/scripts/write-block.mjs <DIR>/profile.md <key> --append --text "<formatted answer>"
    ```
 
    For an answer of several lines, write it to a UTF-8 file in the system temp folder and pass `--file <path>` instead of `--text`.

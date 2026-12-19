@@ -1,27 +1,23 @@
 #!/usr/bin/env node
-// Prints the folder of the my-voice profile to read or edit.
+// Prints the folder that holds the my-voice profile (profile.md and samples/).
 //
 // Usage: node locate.mjs [--for-write]
 //
-// Order:
-//   1. $MY_VOICE_DIR, if set and it holds a SKILL.md.
-//   2. A personal copy in the harness's personal skills folder, if one exists.
-//   3. This skill's own folder.
+// The folder is $MY_VOICE_DIR when set, else ~/.agents/my-voice (%USERPROFILE%\.agents\my-voice
+// on Windows). It sits outside every skills folder on purpose: installs and updates replace a
+// skill's folder, and the profile must survive them. It is data, never a skill.
 //
-// The harness is told by which home folder this copy sits under:
-//   ~/.claude/...            Claude Code   personal skills in ~/.claude/skills
-//   ~/.codex/... ~/.agents/  Codex         personal skills in ~/.agents/skills
-//   ~/.copilot/...           Copilot       personal skills in ~/.copilot/skills
+// Without --for-write: prints the folder and exits 0 if profile.md exists there, else prints the
+// folder and exits 1 (no profile yet).
+// With --for-write: creates the folder and copies references/profile-template.md to profile.md
+// when there is no profile yet, then prints the folder. An existing profile is never touched.
 //
-// With --for-write, if the answer would be a plugin cache (a path containing plugins/cache,
-// plugins/marketplaces or plugins/repos, replaced on every plugin update), the profile is
-// copied once into the personal skills folder and that copy is printed instead.
-//
-// Exit: 0 = printed, 2 = usage error, 3 = the copy failed, 4 = this environment cannot run it.
+// Exit: 0 = printed, 1 = no profile yet (read only), 2 = usage error, 3 = the copy failed,
+// 4 = this environment cannot run it.
 
-import { copyFileSync, existsSync, mkdirSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkNode, checkWritable, limitation, preflight } from "./lib/preflight.mjs";
 
@@ -34,17 +30,25 @@ if (args.length > 1 || (args.length === 1 && args[0] !== "--for-write")) {
 }
 const FOR_WRITE = args[0] === "--for-write";
 
-// This skill's folder, as it was reached (a symlinked install keeps its link path, like `pwd`).
-const real = dirname(dirname(fileURLToPath(import.meta.url)));
-let SELF = real;
-if (process.argv[1]) {
-  const viaArg = dirname(dirname(resolve(process.argv[1])));
-  try {
-    if (realpathSync(viaArg) === realpathSync(real)) SELF = viaArg;
-  } catch {
-    /* keep the real path */
-  }
+let HOME = "";
+try {
+  HOME = homedir();
+} catch {
+  HOME = "";
 }
+
+const env = process.env.MY_VOICE_DIR;
+if (!env && !HOME) {
+  preflight(
+    limitation(
+      "no home folder and no MY_VOICE_DIR",
+      "the profile lives in ~/.agents/my-voice unless MY_VOICE_DIR says otherwise",
+      "Set MY_VOICE_DIR to a folder for the profile and run it again.",
+    ),
+  );
+}
+const DIR = resolve(env || join(HOME, ".agents", "my-voice"));
+const PROFILE = join(DIR, "profile.md");
 
 const isFile = (p) => {
   try {
@@ -54,93 +58,25 @@ const isFile = (p) => {
   }
 };
 
-const env = process.env.MY_VOICE_DIR;
-if (env && isFile(join(env, "SKILL.md"))) {
-  console.log(env);
+if (isFile(PROFILE)) {
+  console.log(DIR);
   process.exit(0);
 }
 
-const win = process.platform === "win32";
-const key = (p) => (win ? resolve(p).toLowerCase() : resolve(p));
-const under = (child, parent) => {
-  const rel = relative(key(parent), key(child));
-  return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel);
-};
-const same = (a, b) => key(a) === key(b);
+if (!FOR_WRITE) {
+  console.error(`no profile yet at ${PROFILE}`);
+  console.log(DIR);
+  process.exit(1);
+}
 
-let HOME = "";
+preflight(checkWritable(DIR, "the profile is created there so it survives skill installs and updates"));
+const TEMPLATE = fileURLToPath(new URL("../references/profile-template.md", import.meta.url));
 try {
-  HOME = homedir();
-} catch {
-  HOME = "";
-}
-
-// Which harness installed this copy, and where its personal skills live.
-function personalDir() {
-  if (!HOME) return "";
-  const harnesses = [
-    [".claude", join(HOME, ".claude", "skills")],
-    [".codex", join(HOME, ".agents", "skills")],
-    [".agents", join(HOME, ".agents", "skills")],
-    [".copilot", join(HOME, ".copilot", "skills")],
-  ];
-  for (const [folder, skills] of harnesses) if (under(SELF, join(HOME, folder))) return skills;
-  return "";
-}
-
-const inPluginCache = () => {
-  const p = SELF.split(sep).join("/");
-  return new RegExp("/plugins/(cache|marketplaces|repos)/", win ? "i" : "").test(p);
-};
-
-const PERSONAL = personalDir();
-
-if (PERSONAL && isFile(join(PERSONAL, "my-voice", "SKILL.md")) && !same(join(PERSONAL, "my-voice"), SELF)) {
-  console.log(join(PERSONAL, "my-voice"));
-  process.exit(0);
-}
-
-if (!inPluginCache() || !FOR_WRITE) {
-  console.log(SELF);
-  process.exit(0);
-}
-
-if (!PERSONAL) {
-  preflight(
-    limitation(
-      "my-voice is in a plugin cache and the personal skills folder is unknown",
-      `this copy (${SELF}) is replaced on every plugin update, so edits must go elsewhere`,
-      "Set MY_VOICE_DIR to a my-voice folder in your harness's personal skills path and re-run.",
-    ),
-  );
-}
-const DEST = join(PERSONAL, "my-voice");
-preflight(checkWritable(DEST, "the profile is copied there so edits survive plugin updates"));
-
-function copyTree(from, to) {
-  mkdirSync(to, { recursive: true });
-  for (const e of readdirSync(from, { withFileTypes: true })) {
-    const a = join(from, e.name);
-    const b = join(to, e.name);
-    if (e.isDirectory()) copyTree(a, b);
-    else if (e.isFile()) copyFileSync(a, b);
-    else if (e.isSymbolicLink()) {
-      const t = statSync(a);
-      if (t.isDirectory()) copyTree(a, b);
-      else if (t.isFile()) copyFileSync(a, b);
-    }
-  }
-}
-
-try {
-  copyTree(SELF, DEST);
+  mkdirSync(DIR, { recursive: true });
+  copyFileSync(TEMPLATE, PROFILE);
 } catch (e) {
-  console.error(`error: could not copy my-voice to ${DEST}: ${e.message}`);
+  console.error(`error: could not create ${PROFILE}: ${e.message}`);
   process.exit(3);
 }
-if (!existsSync(join(DEST, "SKILL.md"))) {
-  console.error(`error: copied to ${DEST} but SKILL.md is missing there`);
-  process.exit(3);
-}
-console.error(`copied my-voice from plugin cache to ${DEST}`);
-console.log(DEST);
+console.error(`created an empty profile at ${PROFILE}`);
+console.log(DIR);
