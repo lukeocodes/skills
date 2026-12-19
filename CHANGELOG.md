@@ -1,5 +1,11 @@
 # lukeocodes-skills
 
+## 0.3.0
+
+### Minor Changes
+
+- [#8](https://github.com/lukeocodes/skills/pull/8) [`53115b2`](https://github.com/lukeocodes/skills/commit/53115b243e3aeb605edfd515e3f14027fc20019d) Thanks [@lukeocodes](https://github.com/lukeocodes)! - Close Snyk Code's High findings. `my-voice` and `voice-interview` find profile blocks with a text search instead of a regex built from the block key. `watch-pr`'s `--ignore-check` now takes plain text that a check name must contain, not a regex. `my-voice`'s ingest hashes with SHA-256.
+
 ## 0.2.1
 
 ### Patch Changes
