@@ -1,5 +1,11 @@
 # lukeocodes-skills
 
+## 0.4.0
+
+### Minor Changes
+
+- [#13](https://github.com/lukeocodes/skills/pull/13) [`6aaf5f1`](https://github.com/lukeocodes/skills/commit/6aaf5f1c8f084539fd8ca276fdd66d34aad49888) Thanks [@lukeocodes](https://github.com/lukeocodes)! - Scripts now only read and write files inside the current folder, the home folder or a temp folder (the system one, or `/tmp`). A path anywhere else exits 2 with `path outside the current, home or temp folder`. This closes Snyk Code's path traversal findings.
+
 ## 0.3.1
 
 ### Patch Changes
