@@ -68,3 +68,11 @@ A harness timeout is not an outcome. If the watch times out with no line from th
 - Merge-queue CI runs on a temporary `gh-readonly-queue/...` commit, not the PR head. The script reads both and reports the queue's CI as `queueci`.
 - Never wrap a watch in `2>/dev/null` or `|| continue`. Errors must reach stdout, or silence looks like "still waiting".
 - If you change the script, re-test every case: merged, failing CI, queue drop, conflict, transient error, persistent error, stack. Point `WATCH_PR_GH` at a fake `gh` (a `.mjs` path runs under Node) that returns GraphQL JSON for states you cannot produce live.
+
+## Sources
+
+Facts about GitHub's behaviour; no text is reproduced. GitHub Docs are CC BY 4.0; the GitHub CLI manual is MIT.
+
+- GitHub Docs, [Managing a merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue) and [Merging a pull request with a merge queue](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/merging-a-pull-request-with-a-merge-queue): queue checks run on a temporary merge commit, and a PR leaves the queue when they fail.
+- GitHub Docs, [GraphQL objects](https://docs.github.com/en/graphql/reference/objects#pullrequest): the `PullRequest` fields the watcher reads, including `mergeQueueEntry` and the status check rollup.
+- GitHub CLI manual, [gh api](https://cli.github.com/manual/gh_api) and [gh pr view](https://cli.github.com/manual/gh_pr_view).

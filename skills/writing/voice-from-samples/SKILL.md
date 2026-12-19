@@ -62,3 +62,12 @@ Follow them in order. Paths starting `scripts/` are in this skill's folder. `MV`
 - Node 18 or newer, on Windows, macOS or Linux.
 - The `gh` source only: network access, and the GitHub CLI (`gh`) on PATH and logged in (`gh auth login`). Install it with `brew install gh` on macOS, `winget install GitHub.cli` on Windows, or your package manager on Linux. Without it, `extract.mjs gh` prints a `LIMITATION:` line and exits 4; the other sources still work.
 - The `my-voice` skill beside this one.
+
+## Sources
+
+File formats and APIs the extractor reads; no text is reproduced.
+
+- Slack Help Center, [How to read Slack data exports](https://slack.com/help/articles/220556107-How-to-read-Slack-data-exports): the folder layout, `users.json`, `channels.json`, `groups.json`, `dms.json` and `mpims.json`.
+- IETF, [RFC 4155](https://www.rfc-editor.org/rfc/rfc4155), the `application/mbox` media type: messages split on `From ` lines.
+- IETF, [RFC 2045](https://www.rfc-editor.org/rfc/rfc2045), MIME part one: multipart boundaries and quoted-printable decoding.
+- GitHub Docs, [GraphQL objects](https://docs.github.com/en/graphql/reference/objects) and [REST API: search](https://docs.github.com/en/rest/search/search): a user's issue comments and authored issues. CC BY 4.0.

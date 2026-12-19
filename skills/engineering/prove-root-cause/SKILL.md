@@ -80,3 +80,8 @@ Only a `supported` verdict lets you write "because" about the system, or apply a
 |---|---|---|
 | `node scripts/tools.mjs [kind]` | Lists installed instrumentation tools by kind | 0, 2 usage, 4 limitation |
 | `node scripts/probes.mjs <list\|check> [dir]` | Finds lines tagged `PROVE-IT` | 0 none, 1 some remain (check), 2 usage, 4 limitation |
+
+## Sources
+
+- Paul Tillotson, the opening question, from working together at Deepgram. Quoted with his attribution.
+- Betsy Beyer, Chris Jones, Jennifer Petoff and Niall Richard Murphy (eds.), *Site Reliability Engineering*, O'Reilly 2016, chapter 12, [Effective Troubleshooting](https://sre.google/sre-book/effective-troubleshooting/): form a hypothesis, test it against the running system, and treat only what the test supports. Cited, not copied (CC BY-NC-ND 4.0).
