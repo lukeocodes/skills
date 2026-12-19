@@ -11,7 +11,7 @@
 // Every threshold below is this skill's own working limit, not a number any search engine
 // publishes, unless the message says otherwise.
 
-import { basename, extname, posix } from "node:path";
+import { basename, extname, posix, resolve, sep } from "node:path";
 import { checkNode, preflight } from "./lib/preflight.mjs";
 import { loadPage, words, norm, countPhrase, ldNodes, typesOf, reporter, args, requireFile } from "./page.mjs";
 
@@ -22,8 +22,10 @@ if (!pos[0]) {
   console.error('usage: seo-check.mjs <page.md|page.html> [--keyword "<query>"] [--slug <slug>] [--host <host>]');
   process.exit(2);
 }
-requireFile(pos[0]);
-const page = loadPage(pos[0]);
+const file = resolve(pos[0]);
+if (!file.startsWith(process.cwd() + sep)) { console.error("seo-check: the page must be inside the current folder"); process.exit(2); }
+requireFile(file);
+const page = loadPage(file);
 const r = reporter("seo-check");
 const keyword = (opt.keyword !== true && opt.keyword) || page.front.keyword || page.front.primary_keyword || "";
 const STOP = new Set("a an and are as at be by for from how i in is it of on or that the this to was what when where which who why with you your".split(" "));

@@ -7,6 +7,7 @@
 // 4 when this environment cannot run it (old Node).
 // Word-count limits here are this skill's working targets. No answer engine publishes them.
 
+import { normalize } from "node:path";
 import { checkNode, preflight } from "./lib/preflight.mjs";
 import { loadPage, words, norm, ldNodes, typesOf, reporter, args, requireFile } from "./page.mjs";
 
@@ -17,8 +18,10 @@ if (!pos[0]) {
   console.error("usage: aeo-check.mjs <page.md|page.html>");
   process.exit(2);
 }
-requireFile(pos[0]);
-const page = loadPage(pos[0]);
+const file = normalize(pos[0]);
+if (file.includes("..")) { console.error("aeo-check: give a path without .. segments"); process.exit(2); }
+requireFile(file);
+const page = loadPage(file);
 const r = reporter("aeo-check");
 const B = page.blocks;
 const cut = (s, n = 60) => (s.length > n ? s.slice(0, n) + "..." : s);
