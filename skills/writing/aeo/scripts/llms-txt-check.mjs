@@ -12,7 +12,7 @@
 // failure, 4 when this environment cannot run it (no network, old Node).
 
 import { readFileSync, existsSync } from "node:fs";
-import { checkNetwork, checkNode, preflight } from "./lib/preflight.mjs";
+import { checkNetwork, checkNode, preflight, safePath } from "./lib/preflight.mjs";
 
 preflight(checkNode(18));
 
@@ -22,7 +22,7 @@ if (!src) {
   process.exit(2);
 }
 let text;
-if (existsSync(src)) text = readFileSync(src, "utf8");
+if (existsSync(src)) text = readFileSync(safePath(src), "utf8");
 else {
   let ok = false;
   try {

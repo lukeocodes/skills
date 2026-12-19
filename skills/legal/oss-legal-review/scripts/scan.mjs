@@ -45,7 +45,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve, relative, sep, isAbsolute } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { EXIT, Preflight, PLATFORM, die, git, hint, isWinShim, lines, readText, run, which } from "./lib/common.mjs";
+import { EXIT, Preflight, safePath, PLATFORM, die, git, hint, isWinShim, lines, readText, run, which } from "./lib/common.mjs";
 import { detectEcosystems } from "./detect-ecosystems.mjs";
 import { historyCheck } from "./history-check.mjs";
 
@@ -87,18 +87,18 @@ if (!gitleaksPath && !trufflehogPath) {
 const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
 if (!out) out = join(tmpdir(), "oss-review", `${basename(resolve(repoArg))}-${scenario}-${stamp}`);
 out = resolve(out);
-pf.writableDir(out, "evidence dir");
+pf.writableDir(safePath(out), "evidence dir");
 pf.finish();
 
 if (run("git", ["-C", repoArg, "rev-parse", "--verify", "-q", "HEAD"]).status !== 0) die(EXIT.USAGE, `scan: not a git repo with commits: ${repoArg}`);
 if (patterns) {
-  try { readText(patterns); } catch { die(EXIT.USAGE, `scan: cannot read ${patterns}`); }
+  try { readText(safePath(patterns)); } catch { die(EXIT.USAGE, `scan: cannot read ${patterns}`); }
   patterns = resolve(patterns);
 }
 const repo = resolve(git(repoArg, ["rev-parse", "--show-toplevel"]).stdout.trim());
 const g = (args, opts) => git(repo, args, opts);
 const ev = (name) => join(out, name);
-const write = (name, text) => writeFileSync(ev(name), text);
+const write = (name, text) => writeFileSync(safePath(ev(name)), text);
 
 try {
   main();
@@ -160,12 +160,12 @@ function main() {
     const dst = ev(`${name}.classified.tsv`);
     const r = run(process.execPath, [join(here, "classify-licenses.mjs"), src], { resolved: process.execPath });
     if (r.status === 0 || r.status === 1) {
-      writeFileSync(dst, r.stdout);
+      writeFileSync(safePath(dst), r.stdout);
       const sums = lines(r.stdout).filter((l) => l.startsWith("SUMMARY\t")).map((l) => l.split("\t")).map(([, k, v]) => `${k}=${v}`).join(" ");
       result(name, sums, dst);
       if (r.status === 1) findings++;
     } else {
-      writeFileSync(ev(`${name}.classify-errors.txt`), r.stderr);
+      writeFileSync(safePath(ev(`${name}.classify-errors.txt`)), r.stderr);
       result(name, `classify failed: ${lines(r.stderr)[0]}`, src);
     }
   };
@@ -185,7 +185,7 @@ function main() {
     write("gitleaks.log", r.stdout + r.stderr + (r.error ? String(r.error) : ""));
     if (r.status === 0 && existsSync(ev("gitleaks.json"))) {
       tool("gitleaks", "ran", ["gitleaks", ...args].join(" "));
-      const f = JSON.parse(readText(ev("gitleaks.json")) || "[]");
+      const f = JSON.parse(readText(safePath(ev("gitleaks.json"))) || "[]");
       write("gitleaks-findings.tsv", f.map((x) => [x.RuleID, x.File, x.Commit, x.StartLine, x.Email].join("\t") + "\n").join(""));
       result("secrets-gitleaks", `${f.length} findings`, ev("gitleaks-findings.tsv"));
       findings += f.length;
@@ -233,7 +233,7 @@ function main() {
     if (r.status === 0) onOk(r);
     else {
       const log = ev(`${name.replace(/[^A-Za-z0-9.-]+/g, "_")}.log`);
-      writeFileSync(log, r.stdout + r.stderr + (r.error ? String(r.error) : ""));
+      writeFileSync(safePath(log), r.stdout + r.stderr + (r.error ? String(r.error) : ""));
       tool(name, "failed", `see ${log}`);
     }
     return true;
@@ -357,7 +357,7 @@ function main() {
     ...markers("internal-tool", /[a-z0-9-]+\.atlassian\.net|[a-z0-9-]+\.slack\.com|slack\.com\/archives|notion\.so\/|linear\.app\/|docs\.google\.com\/|drive\.google\.com\/|sharepoint\.com/i),
   ];
   if (patterns) {
-    for (const pat of lines(readText(patterns)).filter((p) => p && !p.startsWith("#"))) {
+    for (const pat of lines(readText(safePath(patterns))).filter((p) => p && !p.startsWith("#"))) {
       let re;
       try { re = new RegExp(pat, "i"); } catch (e) { die(EXIT.USAGE, `scan: bad pattern "${pat}": ${e.message}`); }
       leak.push(...markers(`pattern:${pat}`, re));
@@ -421,11 +421,11 @@ function listTextFiles(dir) {
   const stack = [dir];
   while (stack.length) {
     const d = stack.pop();
-    for (const e of readdirSync(d, { withFileTypes: true })) {
+    for (const e of readdirSync(safePath(d), { withFileTypes: true })) {
       const p = join(d, e.name);
       if (e.isDirectory()) stack.push(p);
       else if (e.isFile()) {
-        const b = readFileSync(p);
+        const b = readFileSync(safePath(p));
         if (b.subarray(0, 8000).includes(0)) continue;
         outFiles.push([relative(dir, p).split(sep).join("/"), lines(b.toString("utf8"))]);
       }

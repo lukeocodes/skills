@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { REGISTERS, measure } from "./measure.mjs";
-import { checkNode, preflight, readText } from "./lib/preflight.mjs";
+import { checkNode, preflight, readText, safePath } from "./lib/preflight.mjs";
 
 preflight(checkNode(18));
 
@@ -53,8 +53,8 @@ if (dirArg && !existsSync(join(dir, "profile.md"))) {
   process.exit(2);
 }
 const PROFILE = dir ? join(dir, "profile.md") : "";
-const profile = dir ? readText(PROFILE).replace(/\r\n?/g, "\n") : "";
-const draft = readText(draftPath).replace(/\r\n?/g, "\n");
+const profile = dir ? readText(safePath(PROFILE)).replace(/\r\n?/g, "\n") : "";
+const draft = readText(safePath(draftPath)).replace(/\r\n?/g, "\n");
 const lower = draft.toLowerCase();
 
 // Plain text search, not a regex: the key never becomes a pattern.

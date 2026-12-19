@@ -16,7 +16,21 @@
 
 import { readFileSync, statSync, accessSync, constants } from 'node:fs';
 import path from 'node:path';
+import { homedir as osHomedir, tmpdir as osTmpdir } from 'node:os';
+import { resolve as pathResolve, sep as pathSep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+// A path from the command line, resolved and limited to the current folder,
+// the home folder or a temp folder (the system one, or /tmp). Anything else exits 2 (usage).
+function safePath(p) {
+  const file = pathResolve(String(p));
+  if (!(file === process.cwd() || file.startsWith(process.cwd() + pathSep) || file.startsWith(osHomedir() + pathSep) || file.startsWith(osTmpdir() + pathSep) || file.startsWith('/tmp/') || file.startsWith('/private/tmp/'))) {
+    console.error(`path outside the current, home or temp folder: ${file}`);
+    process.exit(2);
+  }
+  return file;
+}
+
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REF = path.join(HERE, '..', 'references');
@@ -114,7 +128,7 @@ function main() {
   preflight();
 
   function readText(p) {
-    let s = readFileSync(p, 'utf8');
+    let s = readFileSync(safePath(p), 'utf8');
     if (s.charCodeAt(0) === 0xfeff) s = s.slice(1);
     const lines = s.split(/\r?\n/);
     if (lines.length && lines[lines.length - 1] === '') lines.pop();

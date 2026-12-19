@@ -3,8 +3,8 @@
 
 import { spawnSync } from "node:child_process";
 import { accessSync, constants, existsSync, mkdirSync, readFileSync, statSync, writeFileSync, rmSync } from "node:fs";
-import { delimiter, join } from "node:path";
-import { tmpdir } from "node:os";
+import { delimiter, join, resolve, sep } from "node:path";
+import { homedir, tmpdir } from "node:os";
 
 export const EXIT = { OK: 0, FINDINGS: 1, USAGE: 2, RUNTIME: 3, LIMITATION: 4 };
 
@@ -38,6 +38,17 @@ export const INSTALL = {
   "cargo-license": { any: "cargo install cargo-license" },
   node: { any: "Node.js 18 or newer from https://nodejs.org" },
 };
+
+// A path from the command line, resolved and limited to the current folder,
+// the home folder or a temp folder (the system one, or /tmp). Anything else exits 2 (usage).
+export function safePath(p) {
+  const file = resolve(String(p));
+  if (!(file === process.cwd() || file.startsWith(process.cwd() + sep) || file.startsWith(homedir() + sep) || file.startsWith(tmpdir() + sep) || file.startsWith("/tmp/") || file.startsWith("/private/tmp/"))) {
+    console.error(`path outside the current, home or temp folder: ${file}`);
+    process.exit(2);
+  }
+  return file;
+}
 
 export function hint(tool) {
   const h = INSTALL[tool];

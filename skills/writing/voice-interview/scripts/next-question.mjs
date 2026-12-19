@@ -6,7 +6,7 @@
 
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { checkNode, preflight, readText, splitLines } from "./lib/preflight.mjs";
+import { checkNode, preflight, readText, safePath, splitLines } from "./lib/preflight.mjs";
 
 preflight(checkNode(18));
 
@@ -24,7 +24,7 @@ if (!existsSync(questions)) {
   console.error(`missing ${questions}`);
   process.exit(3);
 }
-const profile = readText(file).replace(/\r\n?/g, "\n");
+const profile = readText(safePath(file)).replace(/\r\n?/g, "\n");
 const tsv = readText(questions);
 // Plain text search, not a regex: the key never becomes a pattern.
 const empty = (key) => {

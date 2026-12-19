@@ -27,7 +27,7 @@
 // 3 runtime error; 4 limitation. Read-only: never changes the repo.
 
 import { pathToFileURL } from "node:url";
-import { EXIT, Preflight, die, git, lines, readText, run } from "./lib/common.mjs";
+import { EXIT, Preflight, safePath, die, git, lines, readText, run } from "./lib/common.mjs";
 
 const USAGE = "usage: node history-check.mjs <repo> [<range>] [--patterns <file>] [--top <n>]";
 
@@ -201,7 +201,7 @@ function main() {
   pf.finish();
 
   if (run("git", ["-C", repo, "rev-parse", "--git-dir"]).status !== 0) die(EXIT.USAGE, `history-check: not a git repo: ${repo}`);
-  if (patterns) { try { readText(patterns); } catch { die(EXIT.USAGE, `history-check: cannot read ${patterns}`); } }
+  if (patterns) { try { readText(safePath(patterns)); } catch { die(EXIT.USAGE, `history-check: cannot read ${patterns}`); } }
 
   try {
     const { out, findings } = historyCheck(repo, { range, patterns, top });

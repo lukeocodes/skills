@@ -14,7 +14,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { checkNode, checkWritable, preflight, readText } from "./lib/preflight.mjs";
+import { checkNode, checkWritable, preflight, readText, safePath } from "./lib/preflight.mjs";
 
 preflight(checkNode(18));
 
@@ -51,7 +51,7 @@ preflight(checkWritable(dirname(file), "the profile is rewritten in place"));
 
 let raw;
 try {
-  raw = text !== undefined ? text : from !== undefined ? readText(from) : readFileSync(0, "utf8").replace(/^﻿/, "");
+  raw = text !== undefined ? text : from !== undefined ? readText(safePath(from)) : readFileSync(0, "utf8").replace(/^﻿/, "");
 } catch (e) {
   console.error(`could not read the content: ${e.message}`);
   process.exit(3);

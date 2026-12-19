@@ -10,7 +10,7 @@
 // Exit: 0 = printed, 2 = usage error or unknown type, 3 = could not write --out, 4 = this environment cannot run it.
 
 import { writeFileSync } from "node:fs";
-import { checkNode, preflight } from "./lib/preflight.mjs";
+import { checkNode, preflight, safePath } from "./lib/preflight.mjs";
 import { TYPES_FILE, loadRows, num, typeNames } from "./lib/types.mjs";
 
 preflight(checkNode(18));
@@ -67,7 +67,7 @@ if (arg === "--list") {
 const text = out.map((l) => l + "\n").join("");
 if (outFile) {
   try {
-    writeFileSync(outFile, text, "utf8");
+    writeFileSync(safePath(outFile), text, "utf8");
   } catch (e) {
     console.error(`could not write ${outFile}: ${e.message}`);
     process.exit(3);

@@ -26,7 +26,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { EXIT, Preflight } from "./lib/common.mjs";
+import { EXIT, Preflight, safePath } from "./lib/common.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const RANK = { PASS: 0, FLAG: 1, "LEGAL-REVIEW": 2 };
@@ -61,7 +61,7 @@ if (input === null) usage("no input file");
 // ---- policy ---------------------------------------------------------------
 function loadPolicy(path) {
   let text;
-  try { text = readFileSync(path, "utf8").replace(/^\uFEFF/, ""); } catch { usage(`cannot read policy ${path}`); }
+  try { text = readFileSync(safePath(path), "utf8").replace(/^\uFEFF/, ""); } catch { usage(`cannot read policy ${path}`); }
   const rules = [];
   text.split(/\r?\n/).forEach((line, n) => {
     if (!line.trim() || line.startsWith("#")) return;
