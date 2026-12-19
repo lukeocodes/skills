@@ -138,7 +138,10 @@ function decide(token, fallback) {
       const len = rule.pattern.length;
       if (!best || len > best.len || (len === best.len && rule.allow && !best.allow)) best = { ...rule, len };
     }
-  const r = best ? `, ${best.allow ? "Allow" : "Disallow"}: ${best.pattern}` : "";
+  // Only a rule that looks like a URL path pattern is echoed, so text from a third-party
+  // robots.txt never reaches the reader as free prose.
+  const shown = /^[A-Za-z0-9/._~%*$&=?+,:;@!-]{1,100}$/.test(best?.pattern || "") ? best.pattern : "(pattern not shown)";
+  const r = best ? `, ${best.allow ? "Allow" : "Disallow"}: ${shown}` : "";
   return { allowed: best ? best.allow : true, why: `group ${via}${r}` };
 }
 

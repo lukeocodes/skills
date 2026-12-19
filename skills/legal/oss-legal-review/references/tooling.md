@@ -27,6 +27,8 @@ trufflehog git file:///abs/path/repo --json --results=verified,unverified,unknow
 trufflehog git file:///abs/path/repo --json --since-commit <base> --branch HEAD --results=verified,unknown  # A, C
 ```
 
+trufflehog's JSON output holds every secret it finds in full. `scan.mjs` runs it and keeps only the locations. If a person runs it by hand, the output goes to a file they read themselves; the agent never reads it.
+
 ## Repository and per-file licences
 
 ### licensee
@@ -123,4 +125,4 @@ git filter-repo --sensitive-data-removal --invert-paths --path <file>        # d
 git filter-repo --sensitive-data-removal --replace-text <expressions-file>   # replace strings everywhere
 ```
 
-Then force-push every branch and tag, ask every collaborator to re-clone, and follow your host's process for cached views and pull requests.
+A person runs the rewrite and publishes the result, following the host's guide for pushing rewritten history, cached views and pull requests, and asks every collaborator to re-clone. The agent never rewrites history or pushes it.
