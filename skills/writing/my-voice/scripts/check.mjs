@@ -57,9 +57,13 @@ const profile = dir ? readText(PROFILE).replace(/\r\n?/g, "\n") : "";
 const draft = readText(draftPath).replace(/\r\n?/g, "\n");
 const lower = draft.toLowerCase();
 
+// Plain text search, not a regex: the key never becomes a pattern.
 const block = (key) => {
-  const m = profile.match(new RegExp(`<!-- begin:${key} -->\\n?([\\s\\S]*?)<!-- end:${key} -->`));
-  return m ? m[1].trim() : "";
+  const begin = `<!-- begin:${key} -->`;
+  const start = profile.indexOf(begin);
+  if (start < 0) return "";
+  const end = profile.indexOf(`<!-- end:${key} -->`, start + begin.length);
+  return end < 0 ? "" : profile.slice(start + begin.length, end).trim();
 };
 
 let hits = 0;

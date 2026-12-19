@@ -5,12 +5,12 @@
 // is done or something needs action. Errors go to stdout too, so a watcher
 // never fails silently.
 //
-// Usage: node watch-pr.mjs [-i SECONDS] [--until merged|ci] [--ignore-check REGEX] PR [PR...]
+// Usage: node watch-pr.mjs [-i SECONDS] [--until merged|ci] [--ignore-check TEXT] PR [PR...]
 //   PR: number (current repo), URL, or OWNER/REPO#N
 //   --until merged (default): exit when all PRs merged/closed, or any PR
 //       drops out of the merge queue, fails CI, hits a conflict, or closes.
 //   --until ci: exit when every PR's head CI has finished (pass or fail).
-//   --ignore-check REGEX: failed check names matching this never count as
+//   --ignore-check TEXT: failed check names containing this text never count as
 //       a CI failure (a known non-required check that is red).
 // Exit codes: 0 all merged / CI green, 1 needs action, 2 usage error,
 //   3 API error, 4 this environment cannot run it (LIMITATION lines).
@@ -22,12 +22,12 @@ import net from 'node:net';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const USAGE = `Usage: node watch-pr.mjs [-i SECONDS] [--until merged|ci] [--ignore-check REGEX] PR [PR...]
+const USAGE = `Usage: node watch-pr.mjs [-i SECONDS] [--until merged|ci] [--ignore-check TEXT] PR [PR...]
   PR: number (current repo), URL, or OWNER/REPO#N
   --until merged (default): exit when all PRs merged/closed, or any PR
       drops out of the merge queue, fails CI, hits a conflict, or closes.
   --until ci: exit when every PR's head CI has finished (pass or fail).
-  --ignore-check REGEX: failed check names matching this never count as
+  --ignore-check TEXT: failed check names containing this text never count as
       a CI failure (a known non-required check that is red).
 Exit codes: 0 all merged / CI green, 1 needs action, 2 usage error,
   3 API error, 4 this environment cannot run it.
@@ -67,7 +67,7 @@ function parseArgs(argv) {
     } else if (a === '--until') opts.until = val();
     else if (a === '--ignore-check') {
       const v = val();
-      try { opts.ignore = v === '' ? null : new RegExp(v); } catch (e) { usageError(`--ignore-check is not a valid regex: ${e.message}`); }
+      opts.ignore = v === '' ? null : v;
     } else if (a === '-h' || a === '--help') { process.stdout.write(USAGE); throw new Exit(0); }
     else opts.prs.push(a);
   }
@@ -254,7 +254,7 @@ async function watch(opts, keys) {
       }
       if (mss === 'DIRTY') { say(`ACTION [${id}] merge conflict with ${base}`); action = true; }
       if (opts.ignore && cifail) {
-        cifail = cifail.split(',').filter((c) => !opts.ignore.test(c)).join(',');
+        cifail = cifail.split(',').filter((c) => !c.includes(opts.ignore)).join(',');
       }
       if (inq === 'false' && cifail) { say(`ACTION [${id}] CI failed on ${sha}: ${cifail}`); action = true; }
       if (opts.until === 'ci' && ci.includes('SUCCESS')) { say(`CI_PASSED [${id}]`); s.fin = true; nfin++; }

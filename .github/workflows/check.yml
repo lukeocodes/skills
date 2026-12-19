@@ -58,3 +58,25 @@ jobs:
         run: |
           uvx snyk-agent-scan@0.7.4 scan skills/*/ --ci --dangerously-run-mcp-servers --ignore-failure-codes X007 2>&1 | tee scan.log
           if grep -q "X007" scan.log; then echo "::warning::Snyk's daily limit was reached, so some skills were not scanned."; fi
+
+  code-scan:
+    name: Snyk code scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Skip without a token
+        if: env.SNYK_TOKEN == ''
+        run: echo "::warning::SNYK_TOKEN is not set (forks never get it), so the Snyk code scan was skipped."
+      - name: Setup Node
+        if: env.SNYK_TOKEN != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Scan scripts
+        if: env.SNYK_TOKEN != ''
+        run: npx --yes snyk@1.1309.0 code test --severity-threshold=high

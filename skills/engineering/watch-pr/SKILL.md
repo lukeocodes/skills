@@ -41,7 +41,7 @@ node scripts/watch-pr.mjs <PR> [<PR>...]
 |---|---|
 | `--until ci` | Stop when head CI finishes instead of at merge |
 | `-i SECONDS` | Poll interval, default 30 |
-| `--ignore-check REGEX` | Failed checks whose names match never count as a CI failure. Use only for a check you know is red and not required |
+| `--ignore-check TEXT` | Failed checks whose names contain this text never count as a CI failure. Use only for a check you know is red and not required |
 
 ## What it prints, and what to do
 
