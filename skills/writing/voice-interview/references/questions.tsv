@@ -1,0 +1,20 @@
+order	key	question
+1	person.name	What name do you write under?
+2	person.about	In one or two lines, what do you do and who do you usually write for?
+3	rules.always	Is there anything you always do when you write, wherever it is? (spelling variant like British or American, how you write numbers or dates, a habit you never drop)
+4	rules.never	What words, phrases or punctuation would you never use? Paste them exactly.
+5	dm.style	How do you write DMs? Think about how you open, how long they are, capital letters, emoji, and how you end.
+6	dm.never	Anything you never do in a DM?
+7	dm.examples	Paste two or three DMs you sent that sound most like you.
+8	public-channel.style	How do you write in public channels, issue threads or social posts? How do you agree, push back, or ask for something?
+9	public-channel.never	Anything you never do in public?
+10	public-channel.examples	Paste two or three public messages or comments that sound most like you.
+11	private-channel.style	How is your team or private channel writing different from public?
+12	private-channel.never	Anything you never do in team channels?
+13	private-channel.examples	Paste two or three team-channel messages that sound most like you.
+14	publication.style	How do you write blog posts, articles or docs? Think about headings, length, how you open, first person or not, jokes or none.
+15	publication.never	Anything you never do in published writing?
+16	publication.examples	Paste two or three paragraphs from something you published that sound most like you.
+17	formal.style	How do you write formal emails or letters? How do you greet and sign off?
+18	formal.never	Anything you never do in formal writing?
+19	formal.examples	Paste one or two formal emails or letters that sound most like you.

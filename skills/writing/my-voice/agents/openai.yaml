@@ -1,0 +1,3 @@
+interface:
+  display_name: "My Voice"
+  short_description: "Write as the user, per register"

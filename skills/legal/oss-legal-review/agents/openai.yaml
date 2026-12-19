@@ -1,0 +1,3 @@
+interface:
+  display_name: "OSS Legal Review"
+  short_description: "Licence, secrets and history clearance before open source work"

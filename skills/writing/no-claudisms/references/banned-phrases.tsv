@@ -1,0 +1,44 @@
+# category	pattern (ERE, matched at word boundaries, case-insensitive)	write instead
+# Multi-word phrases not already in claudisms.md. Straight apostrophes only: the validator normalises curly ones.
+throat-clearing	it should be noted	cut; state the fact
+throat-clearing	it goes without saying	cut
+throat-clearing	needless to say	cut
+throat-clearing	here'?s the thing	cut; start with the thing
+throat-clearing	let'?s (dive|delve|jump) in(to)?	cut; start with the content
+throat-clearing	let'?s (unpack|explore|take a (closer )?look at)	cut; start with the content
+throat-clearing	deep dive	"detailed look", or just give the content
+throat-clearing	in today'?s (rapidly |ever-|fast-)?(evolving|changing|paced|digital|modern)	cut the opener; start with a specific fact
+signposting	(now )?let'?s (turn|move) to	cut; the heading does the turn
+signposting	moving on to	cut; the heading does the turn
+signposting	this is where [a-z' -]+ comes? in	say what it does
+signposting	i'?m going to (make|cover|walk|show)	cut; just do it
+summary-close	in conclusion	cut; end on the last fact
+summary-close	in summary	cut
+summary-close	to (summari[sz]e|sum up|recap)	cut
+summary-close	all in all	cut
+summary-close	key takeaways	cut, or name what the list is
+significance	plays? an? (crucial|vital|key|significant|important) role	say what it does
+significance	(stands|serves|functions|acts) as an?	"is"
+significance	(marks|marked|marking|represents|represented) an? (significant |major |pivotal |key )?(shift|turning point|milestone|moment)	say what changed and when
+significance	(reflects|reflecting) (a )?broader	cut, or cite the trend
+significance	evolving landscape	name the field and what changed
+significance	(left|leaves) an indelible mark	say what changed
+significance	setting the stage for	"before", or say what followed
+significance	deeply rooted	"old", "long-standing", with a date
+significance	aligns? with	"matches", "fits"
+filler-quantity	a (wide|vast|diverse|broad) (array|range|variety) of	"many", or give the number
+vague-attribution	(experts|observers|critics|analysts|researchers) (say|agree|argue|believe|note|have noted)	name the source, or cut
+vague-attribution	industry (reports|experts|observers)	name the report, or cut
+vague-attribution	studies (show|suggest|have shown)	cite the study, or cut
+vague-attribution	(many|some) (would|might) argue	make the argument yourself, or cut
+false-balance	on the one hand	state the claim, then the counterpoint, plainly
+false-balance	on the other hand	state the counterpoint plainly
+chat-residue	i hope this helps	delete
+chat-residue	(certainly|absolutely|of course)!	delete
+chat-residue	you'?re (absolutely )?right	delete
+chat-residue	let me know if	delete
+chat-residue	would you like (me to|a|an|the)	delete
+chat-residue	is there anything else	delete
+chat-residue	feel free to	delete, or give the instruction directly
+chat-residue	i'?d be happy to	delete
+chat-residue	as an ai	delete

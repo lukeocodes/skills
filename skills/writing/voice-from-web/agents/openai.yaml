@@ -1,0 +1,5 @@
+interface:
+  display_name: "Voice From Web"
+  short_description: "Update my-voice from your public footprint"
+policy:
+  allow_implicit_invocation: false

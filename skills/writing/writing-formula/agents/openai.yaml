@@ -1,0 +1,3 @@
+interface:
+  display_name: "Writing Formula"
+  short_description: "Shape an article by content type, answer first"

@@ -1,0 +1,33 @@
+# writing-formula content types. One row per section, in the order the sections must appear.
+# Columns (tab-separated):
+#   type          content type name passed to the scripts
+#   order         position of the section within the type
+#   role          section name used in the <!-- role: NAME --> marker
+#   count         1 = exactly one, 0-1 = optional, 1+ = one or more, 2+ = two or more
+#   max_words     word ceiling for each section of this role, 0 = no ceiling
+#   max_sentences sentence ceiling for each section of this role, 0 = no ceiling
+#   heading       yes = the section carries an H2 heading, no = it runs under the previous text
+#   job           what the section must do for the reader
+type	order	role	count	max_words	max_sentences	heading	job
+news-recap	1	lead	1	60	3	no	Answer the reader's question: what happened, to whom, when, and what it changes for them. No background.
+news-recap	2	item	1+	0	0	yes	One development per section, most important first: what happened, the specifics (names, numbers, dates, a link to the primary source), and what it changes for the reader.
+news-recap	3	verdict	1	40	1	no	The one judgement in the piece: what the developments add up to. Then stop.
+opinion	1	thesis	1	50	2	no	State the claim plainly enough that a reader could disagree with it.
+opinion	2	context	0-1	120	0	yes	The situation the reader already accepts and the complication that makes the claim matter now.
+opinion	3	evidence	1+	0	0	yes	One supporting point per section: a checkable data point or example, what it shows, and why it supports the thesis.
+opinion	4	objection	1	0	0	yes	The strongest case against the thesis, stated fairly, and the answer to it.
+opinion	5	implications	1	0	0	yes	What the reader should do or expect differently if the thesis holds.
+opinion	6	verdict	1	40	1	no	The one judgement in the piece, restating nothing. Then stop.
+announcement	1	lead	1	50	3	no	What is now available, to whom, from when.
+announcement	2	what-changes	1	0	0	yes	What the reader can do now that they could not before, shown with concrete capabilities, limits and a before/after.
+announcement	3	availability	1	0	0	yes	The facts needed to act: dates, pricing, regions or platforms, eligibility, known limits.
+announcement	4	verdict	0-1	40	1	no	Optional. The one judgement in the piece, only if the facts above do not already make it plain. One sentence.
+announcement	5	next-step	1	40	2	no	One action the reader can take, with its link. Then stop.
+faq	1	intro	0-1	40	2	no	Who the page is for and what it covers.
+faq	2	qa	2+	0	0	yes	One question per section, phrased the way the reader would ask it. The first sentence of the answer answers it; the rest adds conditions and exceptions.
+faq	3	verdict	0-1	40	1	no	Optional. The one judgement in the piece, only if the answers above do not already make it plain. One sentence. Then stop.
+case-study	1	summary	1	60	3	no	Who the subject is, the problem, and the measured result.
+case-study	2	challenge	1	0	0	yes	The situation before, with the numbers that made it a problem.
+case-study	3	approach	1	0	0	yes	What was done and why: the decisions, the alternatives rejected, the constraints.
+case-study	4	results	1	0	0	yes	Measured outcomes against the baseline, with the time frame and how they were measured.
+case-study	5	verdict	1	40	1	no	The one judgement in the piece: what the result means for a reader in a similar position. Then stop.

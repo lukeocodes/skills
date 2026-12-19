@@ -1,0 +1,3 @@
+interface:
+  display_name: "AEO"
+  short_description: "Make a page quotable by answer engines"

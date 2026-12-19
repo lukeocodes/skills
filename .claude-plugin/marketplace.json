@@ -1,0 +1,24 @@
+{
+  "name": "lukeocodes",
+  "owner": {
+    "name": "Luke Oliff",
+    "url": "https://lukeocodes.dev"
+  },
+  "description": "Luke Oliff's skills, as an installable plugin.",
+  "plugins": [
+    {
+      "name": "lukeocodes-skills",
+      "source": "./",
+      "version": "0.0.0",
+      "description": "Luke Oliff's agent skills: writing as you, writing well, engineering habits that hold up, and open source clearance.",
+      "keywords": [
+        "skills",
+        "writing",
+        "voice",
+        "seo",
+        "aeo"
+      ],
+      "category": "productivity"
+    }
+  ]
+}

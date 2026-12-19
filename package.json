@@ -1,0 +1,22 @@
+{
+  "name": "lukeocodes-skills",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Luke Oliff's agent skills",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lukeocodes/skills"
+  },
+  "license": "MIT AND CC-BY-SA-4.0",
+  "scripts": {
+    "changeset": "changeset",
+    "version": "changeset version && node scripts/sync-plugin-version.mjs",
+    "check-plugin-version": "node scripts/sync-plugin-version.mjs --check",
+    "check-frontmatter": "node scripts/check-frontmatter.mjs"
+  },
+  "devDependencies": {
+    "@changesets/changelog-github": "^0.7.0",
+    "@changesets/cli": "^2.30.0",
+    "yaml": "^2.9.1"
+  }
+}

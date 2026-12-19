@@ -1,0 +1,3 @@
+interface:
+  display_name: "Prove Root Cause"
+  short_description: "Prove a cause with evidence before acting on it"
