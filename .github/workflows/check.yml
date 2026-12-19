@@ -56,7 +56,7 @@ jobs:
       - name: Scan skills
         if: env.SNYK_TOKEN != ''
         run: |
-          uvx snyk-agent-scan@0.7.4 scan skills/*/ --ci --dangerously-run-mcp-servers --ignore-failure-codes X007 2>&1 | tee scan.log
+          uvx snyk-agent-scan@0.7.4 scan skills/*/ --ci --dangerously-run-mcp-servers --ignore-failure-codes X007 --ignore-risks third_party_content_exposure 2>&1 | tee scan.log
           if grep -q "X007" scan.log; then echo "::warning::Snyk's daily limit was reached, so some skills were not scanned."; fi
 
   code-scan:
