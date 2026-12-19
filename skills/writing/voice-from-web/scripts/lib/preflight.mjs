@@ -22,8 +22,7 @@ export const limitation = (what, why, todo) => `LIMITATION: ${what}, on ${PLATFO
 // the home folder or the temp folder. Anything else exits 2 (usage).
 export function safePath(p) {
   const file = resolve(String(p));
-  const roots = [process.cwd(), homedir(), tmpdir()].map((r) => resolve(r));
-  if (!roots.some((r) => file === r || file.startsWith(r + sep))) {
+  if (!(file.startsWith(process.cwd() + sep) || file.startsWith(homedir() + sep) || file.startsWith(tmpdir() + sep))) {
     console.error(`path outside the current, home or temp folder: ${file}`);
     process.exit(EXIT.USAGE);
   }

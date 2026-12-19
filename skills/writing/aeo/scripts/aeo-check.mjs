@@ -20,7 +20,7 @@ if (!pos[0]) {
   process.exit(2);
 }
 const file = resolve(pos[0]);
-if (![process.cwd(), homedir(), tmpdir()].some((r) => file.startsWith(resolve(r) + sep))) { console.error("aeo-check: path outside the current, home or temp folder"); process.exit(2); }
+if (!(file.startsWith(process.cwd() + sep) || file.startsWith(homedir() + sep) || file.startsWith(tmpdir() + sep))) { console.error("aeo-check: path outside the current, home or temp folder"); process.exit(2); }
 requireFile(file);
 const page = loadPage(file);
 const r = reporter("aeo-check");
