@@ -1,5 +1,11 @@
 # lukeocodes-skills
 
+## 0.3.1
+
+### Patch Changes
+
+- [#11](https://github.com/lukeocodes/skills/pull/11) [`5eb2fc6`](https://github.com/lukeocodes/skills/commit/5eb2fc63fff25e1422e688b745bab70348c17d81) Thanks [@lukeocodes](https://github.com/lukeocodes)! - Every pull request and push to `main` now runs Snyk's skill scanner and Snyk Code. The scan can also be run by hand from the Actions tab. No skill content changed.
+
 ## 0.3.0
 
 ### Minor Changes
