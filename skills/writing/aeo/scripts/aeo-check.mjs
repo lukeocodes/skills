@@ -7,7 +7,8 @@
 // 4 when this environment cannot run it (old Node).
 // Word-count limits here are this skill's working targets. No answer engine publishes them.
 
-import { normalize } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { resolve, sep } from "node:path";
 import { checkNode, preflight } from "./lib/preflight.mjs";
 import { loadPage, words, norm, ldNodes, typesOf, reporter, args, requireFile } from "./page.mjs";
 
@@ -18,8 +19,8 @@ if (!pos[0]) {
   console.error("usage: aeo-check.mjs <page.md|page.html>");
   process.exit(2);
 }
-const file = normalize(pos[0]);
-if (file.includes("..")) { console.error("aeo-check: give a path without .. segments"); process.exit(2); }
+const file = resolve(pos[0]);
+if (![process.cwd(), homedir(), tmpdir()].some((r) => file.startsWith(resolve(r) + sep))) { console.error("aeo-check: path outside the current, home or temp folder"); process.exit(2); }
 requireFile(file);
 const page = loadPage(file);
 const r = reporter("aeo-check");
