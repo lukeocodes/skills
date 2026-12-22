@@ -1,5 +1,11 @@
 # lukeocodes-skills
 
+## 0.5.0
+
+### Minor Changes
+
+- [#17](https://github.com/lukeocodes/skills/pull/17) [`d3ec176`](https://github.com/lukeocodes/skills/commit/d3ec176ee1ab8dfb03d3c58d77a4e8bfd165fb37) Thanks [@lukeocodes](https://github.com/lukeocodes)! - New skill: `adversarial-review` (user-invoked). It tries to break a change, or any artifact (code, infra, config, prompts, prose), and keeps only findings it can prove with a test, a command or a quoted contradiction. CI, local checks and tests for the changed behaviour decide the verdict: PASS, BLOCK or NEEDS-HUMAN. It leans on peer skills when they are installed (`prove-root-cause`, Matt Pocock's `code-review`, `tdd`, `codebase-design`, `diagnosing-bugs` and `domain-modeling`, and the writing skills) and asks about missing ones once.
+
 ## 0.4.0
 
 ### Minor Changes
