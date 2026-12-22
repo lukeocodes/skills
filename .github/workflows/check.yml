@@ -30,6 +30,8 @@ jobs:
 
   test:
     name: Script tests (${{ matrix.os }})
+    # Tests gate pull requests. A push to main has already passed them.
+    if: github.event_name != 'push'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false

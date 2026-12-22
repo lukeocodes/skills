@@ -24,7 +24,7 @@ Skills move mechanical work into scripts so they behave the same every run ([ADR
 
 ## Decision Outcome
 
-Chosen option: "`node:test` under `test/<skill>/`". `npm test` runs `node --test "test/**/*.test.mjs"`, and the `test` job in `check.yml` runs it on all three systems. Scripts export what their tests import and run their command-line entry only when invoked directly.
+Chosen option: "`node:test` under `test/<skill>/`". `npm test` runs `node --test "test/**/*.test.mjs"`, and the `test` job in `check.yml` runs it on every pull request, on all three systems. It does not run on pushes to `main`, which have already passed it. Scripts export what their tests import and run their command-line entry only when invoked directly.
 
 We rejected a framework, because it adds a dependency and the built-in runner covers what these scripts need.
 
