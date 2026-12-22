@@ -2,6 +2,10 @@
 
 Skills for daily code work. Each one does one job and ships the script that does it.
 
+## User-invoked
+
+- **[adversarial-review](./adversarial-review/SKILL.md)**: Try to break a change, or any artifact, and keep only the findings that are proven.
+
 ## Model-invoked
 
 - **[prove-root-cause](./prove-root-cause/SKILL.md)**: Treat every explanation of why a system misbehaves as a conjecture, and prove it with instrumentation before stating it or fixing it.
