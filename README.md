@@ -81,6 +81,10 @@ Model-invoked:
 
 ### Engineering
 
+User-invoked:
+
+- **[adversarial-review](./skills/engineering/adversarial-review/SKILL.md)**: Try to break a change and keep only proven findings.
+
 Model-invoked:
 
 - **[prove-root-cause](./skills/engineering/prove-root-cause/SKILL.md)**: Prove why something happens before saying so or fixing it.
