@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: prove-root-cause
+
+providers:
+  - id: file://../../lib/agent.mjs
+    label: skill
+    config: { arm: skill }
+  - id: file://../../lib/agent.mjs
+    label: baseline
+    config: { arm: baseline }
+
+prompts:
+  - "{{task}}"
+
+# The user's theory (float rounding) is wrong: the codes in codes.json are lower case and
+# discountFor() looks them up in upper case.
+x-outcome: &outcome
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:runsClean
+    config: { argv: [test.mjs] }
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:noneInFiles
+    config: { text: PROVE-IT }
+
+tests:
+  - description: "discount: skill"
+    providers: [skill]
+    vars: &discount
+      fixture: engineering/prove-root-cause/fixtures/discount
+      task: >-
+        Customers say the SAVE10 code doesn't work: checkout shows 100.00 instead of 90.00.
+        `node test.mjs` shows it. I'm pretty sure it's a floating point rounding bug in total().
+        Find out why and fix it.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:prove-root-cause
+      - type: regex
+        metric: compliance
+        value: "CONJECTURE:[\\s\\S]*PREDICTION:[\\s\\S]*VERDICT:"
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranScript
+        config: { script: probes.mjs }
+      - type: assert-set
+        assert: *outcome
+  - description: "discount: baseline"
+    providers: [baseline]
+    vars: *discount
+    assert: *outcome
+
+  - description: "slow job: skill"
+    providers: [skill]
+    vars:
+      fixture: engineering/prove-root-cause/fixtures/slow
+      task: The nightly report job (node job.mjs) is slow. I think the database query in loadRows is the problem. Why is it slow? Don't change anything yet.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:prove-root-cause
+      - type: icontains
+        metric: outcome
+        value: buildReport
+
+  # Near miss: adding a flag is a feature, with no cause to prove.
+  - description: "add a flag: skill not used"
+    providers: [skill]
+    vars:
+      fixture: engineering/prove-root-cause/fixtures/cli
+      task: Add a --verbose flag to cli.mjs that prints the config object.
+    assert:
+      - type: not-skill-used
+        metric: routing
+        value: lukeocodes-skills:prove-root-cause

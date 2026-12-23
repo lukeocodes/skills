@@ -46,9 +46,9 @@ We rejected running evals in CI. A run needs model credentials in the workflow, 
 * Bad, because grading with a skill's own checker favours the skill arm, which knows to run that checker. Suites add an independent check (facts kept, files left alone) where one exists.
 * Bad, because the script-test job now runs `npm ci` first: `test/evals/configs.test.mjs` reads the suites with `yaml`, a package the repo already uses for its frontmatter check. No new dependency, so [ADR 0005](./0005-scripts-have-tests-run-in-ci.md) still holds.
 * Bad, because results vary between runs. One run is a smoke test; compare versions with `--repeat 3`.
-* Bad, because nothing forces a contributor to run them. `AGENTS.md` asks for the table in the PR of any change to a skill, and `--changed` picks the suites to run. What CI can check for free, it does: every suite's fixtures, assertion functions and metrics resolve.
+* Bad, because nothing forces a contributor to run them. `AGENTS.md` asks for the table in the PR of any change to a skill, and `--changed` picks the suites to run. What CI can check for free, it does: every shipped skill has a suite, and every suite's fixtures, assertion functions and metrics resolve.
 * Bad, because the agent can still read skills installed in the user's home folder through its shell. The wrapper loads no user settings and points `adversarial-review`'s peer lookup at this repo, which covers the known case.
 
 ### Confirmation
 
-`test/evals/run.test.mjs` and `test/evals/assert.test.mjs` cover the runner's counting, `--changed`, the baseline comparison and every shared assertion. `test/evals/configs.test.mjs` fails when a suite names a missing fixture or assertion. All three run in CI with the other script tests. `node evals/run.mjs no-claudisms` runs end to end on a machine logged in to Claude Code.
+`test/evals/run.test.mjs` and `test/evals/assert.test.mjs` cover the runner's counting, `--changed`, the baseline comparison and every shared assertion. `test/evals/configs.test.mjs` fails when a shipped skill has no suite or a suite names a missing fixture or assertion. All three run in CI with the other script tests. `node evals/run.mjs no-claudisms` runs end to end on a machine logged in to Claude Code.

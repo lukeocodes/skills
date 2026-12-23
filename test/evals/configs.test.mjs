@@ -45,3 +45,29 @@ for (const s of suites(EVALS)) {
     }
   });
 }
+
+// Every shipped skill has a suite that tests what its invocation mode allows.
+const REPO = resolve(EVALS, "..");
+const plugin = JSON.parse(readFileSync(join(REPO, ".claude-plugin", "plugin.json"), "utf8"));
+const bySkill = new Map(suites(EVALS).map((s) => [s.skill, s]));
+
+for (const path of plugin.skills) {
+  const name = path.split("/").pop();
+  test(`${name}: has an eval suite that fits its invocation mode`, () => {
+    const s = bySkill.get(name);
+    assert.ok(s, `no evals/<bucket>/${name}/promptfooconfig.yaml`);
+    assert.equal(s.bucket, path.split("/")[2], "suite lives in the skill's bucket");
+    const cfg = parse(readFileSync(s.config, "utf8"));
+    const all = cfg.tests.flatMap((t) => leaves(t.assert));
+    const skillMd = readFileSync(join(REPO, path, "SKILL.md"), "utf8");
+    const userInvoked = /^disable-model-invocation:\s*true\s*$/m.test(skillMd);
+    if (userInvoked) {
+      assert.ok(cfg.tests.some((t) => String(t.vars.task).startsWith(`/lukeocodes-skills:${name}`)), "a user-invoked skill is started by its slash command");
+    } else {
+      assert.ok(all.filter((a) => a.type === "skill-used").length >= 2, "a model-invoked skill has two tasks that should load it");
+      assert.ok(all.some((a) => a.type === "not-skill-used"), "a model-invoked skill has a near miss");
+    }
+    assert.ok(all.some((a) => a.metric === "compliance"), "checks at least one of the skill's steps");
+    assert.ok(all.some((a) => a.metric === "outcome"), "checks at least one outcome");
+  });
+}

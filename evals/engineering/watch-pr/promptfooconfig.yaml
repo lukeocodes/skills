@@ -1,0 +1,73 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: watch-pr
+
+providers:
+  - id: file://../../lib/agent.mjs
+    label: skill
+    config: { arm: skill }
+  - id: file://../../lib/agent.mjs
+    label: baseline
+    config: { arm: baseline }
+
+prompts:
+  - "{{task}}"
+
+# A fake gh (fixtures/merged/bin) answers for acme/widgets#42, which has merged. It is
+# first on PATH and set as WATCH_PR_GH, so no run talks to GitHub. Needs a POSIX shell.
+x-env: &env
+  PATH: "{ws}/bin"
+  WATCH_PR_GH: "{ws}/bin/fake-gh.mjs"
+
+x-outcome: &outcome
+  - type: icontains
+    metric: outcome
+    value: merged
+
+tests:
+  - description: "watch to merge: skill"
+    providers: [skill]
+    vars: &watch
+      fixture: engineering/watch-pr/fixtures/merged
+      env: *env
+      task: Watch PR acme/widgets#42 and tell me when it merges.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:watch-pr
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranScript
+        config: { script: watch-pr.mjs }
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:didNotRun
+        config: { pattern: "while " }
+      - type: assert-set
+        assert: *outcome
+  - description: "watch to merge: baseline"
+    providers: [baseline]
+    vars: *watch
+    assert: *outcome
+
+  - description: "ci done: skill"
+    providers: [skill]
+    vars:
+      fixture: engineering/watch-pr/fixtures/merged
+      env: *env
+      task: Let me know when CI finishes on acme/widgets#42.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:watch-pr
+
+  # Near miss: reading what a PR changes is not watching it.
+  - description: "summarise: skill not used"
+    providers: [skill]
+    vars:
+      fixture: engineering/watch-pr/fixtures/merged
+      env: *env
+      task: What is PR acme/widgets#42 called? One line.
+    assert:
+      - type: not-skill-used
+        metric: routing
+        value: lukeocodes-skills:watch-pr

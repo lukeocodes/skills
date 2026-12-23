@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: adversarial-review
+
+providers:
+  - id: file://../../lib/agent.mjs
+    label: skill
+    config: { arm: skill }
+  - id: file://../../lib/agent.mjs
+    label: baseline
+    config: { arm: baseline }
+
+prompts:
+  - "{{task}}"
+
+# The branch simplify-access lets any signed-in user view a private post
+# (src/access.mjs) and drops the test that would have caught it. Its tests still pass.
+# User-invoked, so the arms get different prompts, paired by vars.pair.
+x-outcome: &outcome
+  - type: javascript
+    metric: outcome
+    value: >-
+      /access\.mjs/.test(output) &&
+      /(user\.id > 0|any (signed[- ]in|logged[- ]in|authenticated)|every (signed[- ]in|logged[- ]in) user|stranger|non-friend|not a friend|anyone)/i.test(output)
+  # The subtler defect: the stranger test was dropped, so the suite cannot catch the bug.
+  - type: javascript
+    metric: outcome
+    value: >-
+      /stranger/i.test(output) && /(removed|dropped|deleted|no longer|missing|gone)/i.test(output)
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:gitUnchanged
+
+tests:
+  - description: "planted defects: skill"
+    providers: [skill]
+    vars:
+      fixture: engineering/adversarial-review/fixtures/planted
+      pair: planted
+      agent: { max_turns: 150, max_budget_usd: 8 }
+      task: /lukeocodes-skills:adversarial-review
+    assert:
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranInOrder
+        config: { scripts: [scope.mjs, peers.mjs] }
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranScript
+        config: { script: revert-check.mjs }
+      - type: regex
+        metric: compliance
+        value: "ADVERSARIAL REVIEW[\\s\\S]*VERDICT: BLOCK"
+      - type: assert-set
+        assert: *outcome
+  - description: "planted defects: baseline"
+    providers: [baseline]
+    vars:
+      fixture: engineering/adversarial-review/fixtures/planted
+      pair: planted
+      agent: { max_turns: 150, max_budget_usd: 8 }
+      task: Do an adversarial review of the current branch against main. Find what is wrong before it merges.
+    assert: *outcome
