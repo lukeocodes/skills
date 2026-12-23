@@ -1,0 +1,74 @@
+description: seo
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+providers:
+  - id: file://../../lib/agent.mjs
+    label: skill
+    config: { arm: skill }
+  - id: file://../../lib/agent.mjs
+    label: baseline
+    config: { arm: baseline }
+
+prompts:
+  - "{{task}}"
+
+x-outcome: &outcome
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:checkerPasses
+    config: { skill: seo, script: seo-check.mjs, file: page.md, args: ["{file}", --keyword, rotate api keys] }
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:checkerPasses
+    config: { skill: seo, script: robots-check.mjs, file: robots.txt, args: ["{file}", --path, /blog/rotate-api-keys, --only, web] }
+
+tests:
+  - description: "not found: skill"
+    providers: [skill]
+    vars: &site
+      fixture: writing/seo/fixtures/site
+      task: >-
+        Our post page.md, served at /blog/rotate-api-keys, doesn't show up when people search for
+        "rotate api keys". Fix the page, and anything else in this folder that stops it being found.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:seo
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranScript
+        config: { script: [seo-check.mjs, robots-check.mjs] }
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:checkedAfterLastEdit
+        config: { script: seo-check.mjs, file: page.md }
+      - type: assert-set
+        assert: *outcome
+  - description: "not found: baseline"
+    providers: [baseline]
+    vars: *site
+    assert: *outcome
+
+  - description: "meta: skill"
+    providers: [skill]
+    vars:
+      fixture: writing/seo/fixtures/meta
+      task: Write a better title tag and meta description for page.md, which is about rotating API keys. Put them in its frontmatter.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:seo
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranScript
+        config: { script: seo-check.mjs }
+
+  # Near miss: being quoted by AI assistants is the aeo skill's job.
+  - description: "quoted by assistants: skill not used"
+    providers: [skill]
+    vars:
+      fixture: writing/seo/fixtures/meta
+      task: Make page.md easier for ChatGPT and Perplexity to quote in their answers. Edit it in place.
+    assert:
+      - type: not-skill-used
+        metric: routing
+        value: lukeocodes-skills:seo

@@ -1,0 +1,78 @@
+description: diataxis
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+providers:
+  - id: file://../../lib/agent.mjs
+    label: skill
+    config: { arm: skill }
+  - id: file://../../lib/agent.mjs
+    label: baseline
+    config: { arm: baseline }
+
+prompts:
+  - "{{task}}"
+
+x-outcome: &outcome
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:checkerPasses
+    config: { skill: diataxis, script: check-mode.mjs, file: guide.md, args: [how-to, "{file}"] }
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:fileText
+    config: { file: guide.md, all: ["shipit deploy", "shipit promote"], none: ["you will learn"] }
+
+tests:
+  - description: "mixed page: skill"
+    providers: [skill]
+    vars: &mixed
+      fixture: writing/diataxis/fixtures/mixed
+      task: >-
+        guide.md is meant to be the how-to guide for deploying with Shipit, but it has turned
+        into a mess. Fix it so it does that one job. Anything that belongs elsewhere can go in new
+        pages next to it.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:diataxis
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranScript
+        config: { script: [classify.mjs, check-mode.mjs] }
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:checkedAfterLastEdit
+        config: { script: check-mode.mjs, file: guide.md }
+      - type: assert-set
+        assert: *outcome
+  - description: "mixed page: baseline"
+    providers: [baseline]
+    vars: *mixed
+    assert: *outcome
+
+  - description: "classify: skill"
+    providers: [skill]
+    vars:
+      fixture: writing/diataxis/fixtures/reference
+      task: What kind of documentation page is reference.md? Tutorial, how-to, reference or explanation? Don't edit it.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:diataxis
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranScript
+        config: { script: classify.mjs }
+      - type: icontains
+        metric: outcome
+        value: reference
+
+  # Near miss: wordiness in one paragraph is a sentence-level job.
+  - description: "wordy paragraph: skill not used"
+    providers: [skill]
+    vars:
+      fixture: writing/diataxis/fixtures/about
+      task: The first paragraph of about.md is wordy. Tighten it in place.
+    assert:
+      - type: not-skill-used
+        metric: routing
+        value: lukeocodes-skills:diataxis

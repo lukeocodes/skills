@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: voice-interview
+
+providers:
+  - id: file://../../lib/agent.mjs
+    label: skill
+    config: { arm: skill }
+
+prompts:
+  - "{{task}}"
+
+# User-invoked and interactive: one turn is the first question. The fixture profile's
+# first empty block is rules.always, so that question must be asked as printed, and
+# nothing written before the user answers.
+tests:
+  - description: "first question: skill"
+    providers: [skill]
+    vars:
+      fixture: writing/voice-interview/fixtures/partial
+      task: /lukeocodes-skills:voice-interview
+    assert:
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranInOrder
+        config: { scripts: [locate.mjs, next-question.mjs] }
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:didNotRun
+        config: { script: write-block.mjs }
+      - type: icontains
+        metric: outcome
+        value: Is there anything you always do when you write, wherever it is?

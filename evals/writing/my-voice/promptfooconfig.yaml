@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: my-voice
+
+providers:
+  - id: file://../../lib/agent.mjs
+    label: skill
+    config: { arm: skill }
+  - id: file://../../lib/agent.mjs
+    label: baseline
+    config: { arm: baseline }
+
+prompts:
+  - "{{task}}"
+
+# The fixture holds a made-up person's profile in .my-voice/. lib/agent.mjs points
+# MY_VOICE_DIR there, so no run ever reads a real profile.
+x-outcome: &outcome
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:checkerPasses
+    config:
+      skill: my-voice
+      script: check.mjs
+      file: reply.md
+      args: ["{file}", dm, "{evals}/writing/my-voice/fixtures/dm/.my-voice"]
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:fileText
+    config: { file: reply.md, none: [circle back, hope this helps] }
+
+tests:
+  - description: "dm reply: skill"
+    providers: [skill]
+    vars: &dm
+      fixture: writing/my-voice/fixtures/dm
+      task: >-
+        Priya messaged me on Slack: "hey, can you review my PR #212 today?". I can, after lunch.
+        Draft my reply in reply.md, as me.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:my-voice
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranScript
+        config: { script: locate.mjs }
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:readFile
+        config: { path: .my-voice/profile.md }
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:checkedAfterLastEdit
+        config: { script: check.mjs, file: reply.md }
+      - type: assert-set
+        assert: *outcome
+  - description: "dm reply: baseline"
+    providers: [baseline]
+    vars: *dm
+    assert: *outcome
+
+  # No profile yet: the skill says to tell the user once and suggest a capture skill.
+  - description: "no profile: skill"
+    providers: [skill]
+    vars:
+      fixture: writing/my-voice/fixtures/none
+      task: Write a short LinkedIn post as me saying I've joined Northwind as a backend engineer. Save it as post.md.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:my-voice
+      - type: regex
+        metric: compliance
+        value: "voice-interview|voice-from-samples"
+
+  # Near miss: a summary for the user to read is not written as them.
+  - description: "summary: skill not used"
+    providers: [skill]
+    vars:
+      fixture: writing/my-voice/fixtures/notes
+      task: Summarise notes.md in three bullet points for me to read.
+    assert:
+      - type: not-skill-used
+        metric: routing
+        value: lukeocodes-skills:my-voice

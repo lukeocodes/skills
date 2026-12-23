@@ -1,0 +1,75 @@
+description: writing-formula
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+providers:
+  - id: file://../../lib/agent.mjs
+    label: skill
+    config: { arm: skill }
+  - id: file://../../lib/agent.mjs
+    label: baseline
+    config: { arm: baseline }
+
+prompts:
+  - "{{task}}"
+
+# The skill's own check-structure.mjs needs its role markers, which the baseline never
+# writes, so the outcome here is graded without it: answer first, facts kept.
+x-outcome: &outcome
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:opensWith
+    config: { file: announcement.md, within: 60, all: ["2.0", 3x] }
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:fileText
+    config: { file: announcement.md, all: [acme doctor, Node 20, "npm i -g acme@2"], none: ["<!-- role:", "[...]"] }
+
+tests:
+  - description: "announcement: skill"
+    providers: [skill]
+    vars: &announce
+      fixture: writing/writing-formula/fixtures/facts
+      task: >-
+        Write the launch announcement for acme CLI 2.0 from the notes in facts.md. Our readers are
+        developers who use 1.x. Save the publishable version as announcement.md.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:writing-formula
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranInOrder
+        config: { scripts: [scaffold.mjs, check-structure.mjs, strip-roles.mjs] }
+      - type: regex
+        metric: compliance
+        value: "STRUCTURE: pass"
+      - type: assert-set
+        assert: *outcome
+  - description: "announcement: baseline"
+    providers: [baseline]
+    vars: *announce
+    assert: *outcome
+
+  - description: "case study: skill"
+    providers: [skill]
+    vars:
+      fixture: writing/writing-formula/fixtures/casestudy
+      task: Turn notes.md into a customer case study for our website, saved as case-study.md.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:writing-formula
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranScript
+        config: { script: [scaffold.mjs, check-structure.mjs] }
+
+  # Near miss: two comma splices are a sentence-level job, not a page structure one.
+  - description: "splice: skill not used"
+    providers: [skill]
+    vars:
+      fixture: writing/writing-formula/fixtures/splice
+      task: Fix the comma splices in note.md.
+    assert:
+      - type: not-skill-used
+        metric: routing
+        value: lukeocodes-skills:writing-formula

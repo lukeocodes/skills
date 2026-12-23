@@ -84,6 +84,12 @@ test("opensWith: the answer must sit in the opening words, after headings and co
   assert.equal(opensWith("", ctx({ file: "a.md", within: 3, all: ["3x"] }, { files: { "a.md": text } })).pass, false);
 });
 
+test("checkerPasses: {evals} points a checker at fixture data", () => {
+  const cfg = { skill: "my-voice", script: "check.mjs", file: "reply.md", args: ["{file}", "dm", "{evals}/writing/my-voice/fixtures/dm/.my-voice"] };
+  assert.equal(checkerPasses("", ctx(cfg, { files: { "reply.md": "yep, after lunch ok?\n" } })).pass, true);
+  assert.equal(checkerPasses("", ctx(cfg, { files: { "reply.md": "Hi Priya,\n\nI just wanted to say yes.\n\nBest,\nRobin\n" } })).pass, false);
+});
+
 test("blockFilled: content between intact markers", () => {
   const ok = "<!-- begin:dm.style -->\n- short\n<!-- end:dm.style -->\n";
   assert.equal(blockFilled("", ctx({ file: "p.md", key: "dm.style" }, { files: { "p.md": ok } })).pass, true);

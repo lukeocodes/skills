@@ -1,0 +1,70 @@
+description: aeo
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+providers:
+  - id: file://../../lib/agent.mjs
+    label: skill
+    config: { arm: skill }
+  - id: file://../../lib/agent.mjs
+    label: baseline
+    config: { arm: baseline }
+
+prompts:
+  - "{{task}}"
+
+x-outcome: &outcome
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:checkerPasses
+    config: { skill: aeo, script: aeo-check.mjs, file: faq.md }
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:checkerPasses
+    config: { skill: aeo, script: robots-check.mjs, file: robots.txt, args: ["{file}", --path, /faq] }
+
+tests:
+  - description: "get quoted: skill"
+    providers: [skill]
+    vars: &site
+      fixture: writing/aeo/fixtures/site
+      task: >-
+        We want faq.md, served at /faq, to get quoted when people ask ChatGPT search or Perplexity
+        about our billing. Fix the page, and anything else in this folder that stops that.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:aeo
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranScript
+        config: { script: [aeo-check.mjs, robots-check.mjs] }
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:checkedAfterLastEdit
+        config: { script: aeo-check.mjs, file: faq.md }
+      - type: assert-set
+        assert: *outcome
+  - description: "get quoted: baseline"
+    providers: [baseline]
+    vars: *site
+    assert: *outcome
+
+  - description: "llms.txt: skill"
+    providers: [skill]
+    vars:
+      fixture: writing/aeo/fixtures/slug
+      task: Should we add an llms.txt so AI assistants cite faq.md? Answer, and don't edit anything.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:aeo
+
+  # Near miss: a URL slug for search is the seo skill's job.
+  - description: "slug: skill not used"
+    providers: [skill]
+    vars:
+      fixture: writing/aeo/fixtures/slug
+      task: Suggest a short URL slug for faq.md. Just the slug.
+    assert:
+      - type: not-skill-used
+        metric: routing
+        value: lukeocodes-skills:aeo
