@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -103,8 +103,10 @@ test("validate: untagged and unknown jobs are reported", () => {
 });
 
 test("cli: measure, then diff, end to end", () => {
+  // The scripts only read inside the current, home or temp folder, so the fixture is copied in.
   const dir = mkdtempSync(join(tmpdir(), "review-"));
-  const m = run("measure.mjs", [FIXTURE, "--out", "units.json"], { cwd: dir });
+  copyFileSync(FIXTURE, join(dir, "piece.md"));
+  const m = run("measure.mjs", ["piece.md", "--out", "units.json"], { cwd: dir });
   assert.equal(m.status, 0, m.stderr);
   assert.match(m.stdout, /^WORDS 211 {2}SENTENCES 29/);
   const units = JSON.parse(readFileSync(join(dir, "units.json"), "utf8"));
@@ -128,7 +130,7 @@ test("cli: measure, then diff, end to end", () => {
   assert.match(d.stdout, /SLOP: voice/);
   assert.match(d.stdout, /CHECK p2 s2: Meridian-4 scores 91%/);
 
-  const same = run("measure.mjs", [FIXTURE, "--baseline", "units.json"], { cwd: dir });
+  const same = run("measure.mjs", ["piece.md", "--baseline", "units.json"], { cwd: dir });
   assert.equal(same.status, 0, same.stdout);
   assert.doesNotMatch(same.stdout, /DRIFT/);
 });
