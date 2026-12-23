@@ -1,0 +1,13 @@
+{
+  "name": "lukeocodes-skills-evals",
+  "private": true,
+  "description": "Promptfoo evals for the skills in this repo. Run by people and agents, never by CI.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.22.2"
+  },
+  "devDependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.348",
+    "promptfoo": "0.128.0"
+  }
+}

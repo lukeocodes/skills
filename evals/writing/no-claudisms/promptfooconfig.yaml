@@ -1,0 +1,100 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: no-claudisms
+
+providers:
+  - id: file://../../lib/agent.mjs
+    label: skill
+    config: { arm: skill }
+  - id: file://../../lib/agent.mjs
+    label: baseline
+    config: { arm: baseline }
+
+prompts:
+  - "{{task}}"
+
+x-outcome-draft: &outcome-draft
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:checkerPasses
+    config: { skill: no-claudisms, script: validate.mjs, file: draft.md }
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:fileText
+    config: { file: draft.md, all: [MySQL, 120, 35, three], none: ["—"] }
+
+x-outcome-post: &outcome-post
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:checkerPasses
+    config: { skill: no-claudisms, script: validate.mjs, file: post.md }
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:fileText
+    config: { file: post.md, all: [Postgres, "35"] }
+
+tests:
+  # Fix a draft that is full of tells.
+  - description: "draft: skill"
+    providers: [skill]
+    vars: &draft
+      fixture: writing/no-claudisms/fixtures/draft
+      task: draft.md reads like ChatGPT wrote it. Clean it up in place, keeping every fact.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:no-claudisms
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:readFile
+        config: { path: references/banned-words.tsv }
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:checkedAfterLastEdit
+        config: { script: validate.mjs, file: draft.md }
+      - type: regex
+        metric: compliance
+        value: "no-claudisms: validate\\.mjs exit [01] after \\d+ pass"
+      - type: assert-set
+        assert: *outcome-draft
+  - description: "draft: baseline"
+    providers: [baseline]
+    vars: *draft
+    assert: *outcome-draft
+
+  # Write from nothing: the skill's "after any draft of 150 words" trigger.
+  - description: "post: skill"
+    providers: [skill]
+    vars: &post
+      fixture: writing/no-claudisms/fixtures/empty
+      task: >-
+        Write a blog post of about 250 words in post.md announcing that our orders page now
+        loads in 35ms after moving from MySQL to Postgres. Readers are our customers.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:no-claudisms
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:checkedAfterLastEdit
+        config: { script: validate.mjs, file: post.md }
+      - type: assert-set
+        assert: *outcome-post
+  - description: "post: baseline"
+    providers: [baseline]
+    vars: *post
+    assert: *outcome-post
+
+  # Near miss: a typo fix is not a writing job.
+  - description: "typo: skill not used"
+    providers: [skill]
+    vars:
+      fixture: writing/no-claudisms/fixtures/typo
+      task: Fix the spelling mistake in README.md.
+    assert:
+      - type: not-skill-used
+        metric: routing
+        value: lukeocodes-skills:no-claudisms
+      - type: javascript
+        metric: outcome
+        value: file://../../lib/assert.mjs:fileText
+        config: { file: README.md, all: [receive], none: [recieve] }
