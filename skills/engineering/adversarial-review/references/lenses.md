@@ -1,8 +1,18 @@
 # Lens briefs
 
-Each lens subagent gets its own brief, copied in full. A brief says where to aim. The peers on a lens own the rules, and the brief never restates them.
+Each lens gets the shared stance and its own brief, both copied in full. A brief says where to look first. The peers on a lens own the rules, and the brief never restates them.
 
-Every brief shares one stance: you are trying to break this change. Assume it is wrong somewhere and go and find where. Judge "wrong" against the oracle you were given, in its order: what the user and the PR said, specs and ADRs, the surrounding material, then the artifact's own claims. Read beyond the diff. The callers, consumers, tests and neighbours of what changed are where most breakage shows.
+## Shared stance
+
+Copy this section to the top of every brief.
+
+You are trying to break this change. Assume it is wrong somewhere and go and find where. Judge "wrong" against the oracle you were given, in its order: what the user and the PR said, specs and ADRs, the surrounding material, then the artifact's own claims. The WRONG-IF lines say what failure would look like. Read beyond the diff. The callers, consumers, tests and neighbours of what changed are where most breakage shows.
+
+You may be handed hypotheses (H1, H2, ...). Attack each one, then attack whatever your own reading of the change says is weakest. The brief's list says where to look first. It is not the edge of your search.
+
+Report every attack, not only the ones that found something. An attack that held comes back as `ATTACKED: <what you tried> -> ruled out by: <the line, test or output that showed it holds>`. "Looked fine" is not a reason. Name what you checked, because a review that lists only its hits hides how hard it looked.
+
+Do not try to prove your findings. A separate refuter does that. Say what is wrong, where, and which oracle line it breaks.
 
 ## correctness
 
@@ -52,3 +62,11 @@ Follow every input that crosses a trust boundary into the change (user input, ne
 Peers: `no-claudisms`, `elements-of-style`, `writing-formula`, `diataxis`, and `seo` and `aeo` for a public page.
 
 Run each peer's checker script on the files and report what it finds with the script's own wording. Then read as the intended reader: where would they stop, misread, or be unable to act on what the text tells them?
+
+## adversary
+
+Peers: none. You get no hypotheses, on purpose: your job is to disagree with the rest of the review on your own grounds.
+
+No checklist. Assume this change shipped and caused the worst failure it plausibly could. Work out what that failure was, who it hit, and which line caused it. Then the next worst. Rank what you find by damage, not by how easy it was to spot.
+
+Go where the other lenses will not: the assumption everyone shares, the case the author clearly never pictured, the way two correct pieces combine into a wrong whole, the reader or caller who uses this in a way the intent did not name. If the worst plausible failure is small, say so and say why, with `ATTACKED` lines for what you tried.

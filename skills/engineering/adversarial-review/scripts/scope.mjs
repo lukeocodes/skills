@@ -10,11 +10,12 @@
 //   --files      review these files as they stand, with no diff (a post, a
 //                config file, anything not on a branch).
 //   --json       print one JSON object instead of lines.
-// Prints: BASE, one FILE line per file, KINDS, LENSES, and a SIGNAL line per
-// finding the file list alone proves (code changed with no test change).
+// Prints: BASE, one FILE line per file, KINDS, LENSES, SIZE (small or large),
+// and a SIGNAL line per finding the file list alone proves (code changed with no
+// test change).
 // Exit: 0 scoped, 1 scoped with SIGNAL lines, 2 usage, 3 git error, 4 limitation.
 
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, extname, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import { git, gitOk, nodeOk, preflight, refOk, repoOk, safePath } from "./lib/common.mjs";
@@ -36,19 +37,24 @@ const DATA_EXT = new Set([".csv", ".tsv", ".parquet", ".ndjson", ".jsonl"]);
 const BINARY_EXT = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".zip", ".gz", ".woff", ".woff2", ".ttf", ".mp4", ".mp3", ".wasm"]);
 
 // Which lenses each kind of artifact calls for. The SKILL.md lens table explains each lens.
+// Every reviewable kind also gets `adversary`, the lens with no checklist.
 export const LENSES_BY_KIND = {
-  code: ["correctness", "spec", "standards", "tests", "design", "security"],
-  test: ["tests"],
-  infra: ["correctness", "spec", "standards", "security"],
-  config: ["correctness", "spec", "security"],
-  prompt: ["correctness", "spec", "prose"],
-  prose: ["correctness", "spec", "prose"],
-  data: ["correctness", "spec"],
+  code: ["correctness", "spec", "standards", "tests", "design", "security", "adversary"],
+  test: ["tests", "adversary"],
+  infra: ["correctness", "spec", "standards", "security", "adversary"],
+  config: ["correctness", "spec", "security", "adversary"],
+  prompt: ["correctness", "spec", "prose", "adversary"],
+  prose: ["correctness", "spec", "prose", "adversary"],
+  data: ["correctness", "spec", "adversary"],
   lockfile: ["security"],
   binary: [],
-  other: ["correctness", "spec"],
+  other: ["correctness", "spec", "adversary"],
 };
-const LENS_ORDER = ["correctness", "spec", "standards", "tests", "design", "security", "prose"];
+const LENS_ORDER = ["correctness", "spec", "standards", "tests", "design", "security", "prose", "adversary"];
+
+// A review at or under both limits is small: the lenses run inline, not as subagents.
+export const SMALL_FILES = 3;
+export const SMALL_LINES = 150;
 
 const isTestPath = (p) => {
   const parts = p.split("/");
@@ -88,7 +94,18 @@ export function classify(p) {
   return "other";
 }
 
-// Works out lenses and signals from a list of { path, kind, status } entries.
+// Small when few files and few changed lines. A binary change (numstat "-") counts as large.
+export function size(files) {
+  if (files.length > SMALL_FILES) return "large";
+  let lines = 0;
+  for (const f of files) {
+    if (f.added === "-" || f.removed === "-") return "large";
+    lines += Number(f.added ?? 0) + Number(f.removed ?? 0);
+  }
+  return lines <= SMALL_LINES ? "small" : "large";
+}
+
+// Works out lenses, size and signals from a list of { path, kind, status } entries.
 export function analyse(files) {
   const kinds = {};
   for (const f of files) kinds[f.kind] = (kinds[f.kind] || 0) + 1;
@@ -100,10 +117,10 @@ export function analyse(files) {
   if (code.length > 0 && tests.length === 0) {
     signals.push(`no-test-change: ${code.length} code file(s) changed and no test file changed`);
   }
-  return { kinds, lenses: LENS_ORDER.filter((l) => lenses.has(l)), signals };
+  return { kinds, lenses: LENS_ORDER.filter((l) => lenses.has(l)), size: size(files), signals };
 }
 
-function defaultBase() {
+export function defaultBase() {
   const head = git(["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"]);
   if (head.ok && head.out.trim()) return head.out.trim();
   for (const ref of ["origin/main", "origin/master", "main", "master"]) {
@@ -112,7 +129,8 @@ function defaultBase() {
   return null;
 }
 
-// Parses `git diff --name-status -z` output into { status, path } entries.
+// Parses `git diff --name-status -z` output into { status, path } entries. A rename
+// or copy also carries `from`, the path it had at the base.
 export function parseNameStatus(out) {
   const parts = out.split("\0").filter((s) => s !== "");
   const entries = [];
@@ -120,8 +138,8 @@ export function parseNameStatus(out) {
     const status = parts[i++];
     const letter = status[0];
     if (letter === "R" || letter === "C") {
-      i++; // old path
-      entries.push({ status: letter, path: parts[i++] });
+      const from = parts[i++];
+      entries.push({ status: letter, path: parts[i++], from });
     } else {
       entries.push({ status: letter, path: parts[i++] });
     }
@@ -141,6 +159,29 @@ function numstat(base) {
     map.set(path, { added: fields[0], removed: fields[1] });
   }
   return map;
+}
+
+// Counts lines in a file the diff cannot see (untracked, or --files mode).
+function lineCount(path) {
+  try {
+    const text = readFileSync(path, "utf8");
+    if (text.includes("\0")) return "-";
+    return String(text === "" ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0));
+  } catch { return "-"; }
+}
+
+// Every change in the working tree against `sha`: committed, staged, unstaged and
+// untracked. Returns { ok, err, entries } with each entry classified.
+export function collect(sha) {
+  const ns = git(["diff", "--name-status", "-z", "-M", sha]);
+  if (!ns.ok) return { ok: false, err: ns.err, entries: [] };
+  const stats = numstat(sha);
+  const entries = parseNameStatus(ns.out).map((e) => ({ ...e, kind: classify(e.path), ...(stats.get(e.path) || {}) }));
+  const untracked = git(["ls-files", "--others", "--exclude-standard", "-z"]);
+  for (const p of untracked.out.split("\0").filter(Boolean)) {
+    entries.push({ status: "?", path: p, kind: classify(p), added: lineCount(p), removed: "0" });
+  }
+  return { ok: true, err: "", entries };
 }
 
 function usage(msg) {
@@ -174,7 +215,7 @@ function main(argv) {
       const abs = safePath(f);
       if (!existsSync(abs) || !statSync(abs).isFile()) { console.error(`not a readable file: ${f}`); process.exit(2); }
       const rel = relative(process.cwd(), abs).split("\\").join("/");
-      entries.push({ path: rel, status: "F", kind: classify(rel) });
+      entries.push({ path: rel, status: "F", kind: classify(rel), added: lineCount(abs), removed: "0" });
     }
     result = { base: null, ref: null, files: entries, ...analyse(entries) };
   } else {
@@ -183,13 +224,9 @@ function main(argv) {
     const mb = git(["merge-base", "HEAD", ref]);
     if (!mb.ok) { console.log(`ERROR cannot find a merge-base of HEAD and ${ref}: ${mb.err}`); process.exit(3); }
     const sha = mb.out.trim();
-    const ns = git(["diff", "--name-status", "-z", "-M", sha]);
-    if (!ns.ok) { console.log(`ERROR git diff failed: ${ns.err}`); process.exit(3); }
-    const stats = numstat(sha);
-    const entries = parseNameStatus(ns.out).map((e) => ({ ...e, kind: classify(e.path), ...(stats.get(e.path) || {}) }));
-    const untracked = git(["ls-files", "--others", "--exclude-standard", "-z"]);
-    for (const p of untracked.out.split("\0").filter(Boolean)) entries.push({ status: "?", path: p, kind: classify(p) });
-    result = { base: sha, ref, files: entries, ...analyse(entries) };
+    const c = collect(sha);
+    if (!c.ok) { console.log(`ERROR git diff failed: ${c.err}`); process.exit(3); }
+    result = { base: sha, ref, files: c.entries, ...analyse(c.entries) };
   }
 
   if (json) {
@@ -202,6 +239,7 @@ function main(argv) {
     }
     console.log(`KINDS ${Object.entries(result.kinds).map(([k, n]) => `${k}=${n}`).join(" ") || "none"}`);
     console.log(`LENSES ${result.lenses.join(" ") || "none"}`);
+    console.log(`SIZE ${result.size}`);
     for (const s of result.signals) console.log(`SIGNAL ${s}`);
     if (result.files.length === 0) console.log("EMPTY nothing changed against the base");
   }
