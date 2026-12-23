@@ -44,6 +44,7 @@ We rejected running evals in CI. A run needs model credentials in the workflow, 
 * Good, because a change to a skill comes with numbers: did routing, compliance or uplift move.
 * Good, because the checker scripts grade the outcome, so the evals test the skills' own rules and add no second copy of them.
 * Bad, because grading with a skill's own checker favours the skill arm, which knows to run that checker. Suites add an independent check (facts kept, files left alone) where one exists.
+* Bad, because the script-test job now runs `npm ci` first: `test/evals/configs.test.mjs` reads the suites with `yaml`, a package the repo already uses for its frontmatter check. No new dependency, so [ADR 0005](./0005-scripts-have-tests-run-in-ci.md) still holds.
 * Bad, because results vary between runs. One run is a smoke test; compare versions with `--repeat 3`.
 * Bad, because nothing forces a contributor to run them. `AGENTS.md` asks for the table in the PR of any change to a skill, and `--changed` picks the suites to run. What CI can check for free, it does: every suite's fixtures, assertion functions and metrics resolve.
 * Bad, because the agent can still read skills installed in the user's home folder through its shell. The wrapper loads no user settings and points `adversarial-review`'s peer lookup at this repo, which covers the known case.

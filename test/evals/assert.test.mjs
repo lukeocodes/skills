@@ -48,7 +48,8 @@ test("checkerPasses: grades a left-behind file with the skill's own script", () 
   const clean = "# Notes\n\nWe moved the orders database to Postgres in March, and page loads fell from 120ms to 35ms.\n";
   const dirty = "# Notes\n\nWe delved into the options — and it was a game-changer.\n";
   const cfg = { skill: "no-claudisms", script: "validate.mjs", file: "post.md" };
-  assert.equal(checkerPasses("", ctx(cfg, { files: { "post.md": clean } })).pass, true);
+  const ok = checkerPasses("", ctx(cfg, { files: { "post.md": clean } }));
+  assert.equal(ok.pass, true, ok.reason);
   assert.equal(checkerPasses("", ctx(cfg, { files: { "post.md": dirty } })).pass, false);
   assert.equal(checkerPasses("", ctx(cfg, { files: {} })).pass, false);
 });

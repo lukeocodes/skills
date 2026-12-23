@@ -21,7 +21,7 @@
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const EVALS = dirname(fileURLToPath(import.meta.url));
@@ -153,6 +153,14 @@ export function compare(summaries, baseline) {
   return lines;
 }
 
+// A path for `name` inside `dir`, refusing anything that would land outside it.
+export function inside(dir, name) {
+  const root = resolve(dir);
+  const file = resolve(root, name);
+  if (!file.startsWith(root + sep)) throw new Error(`refusing a path outside ${root}: ${name}`);
+  return file;
+}
+
 // promptfoo's own entry file, run under this Node, so no shell is needed on any OS.
 function promptfooEntry() {
   const pkg = join(EVALS, "node_modules", "promptfoo", "package.json");
@@ -218,7 +226,8 @@ function main(argv) {
   const summaries = [];
   for (const s of chosen) {
     console.log(`RUN ${s.skill}`);
-    const out = join(outDir, `${s.skill}.json`);
+    const out = inside(outDir, `${s.skill}.json`);
+    const log = inside(outDir, `${s.skill}.log`);
     const args = ["eval", "-c", s.config, "-o", out, "--no-progress-bar", "--repeat", String(repeat)];
     if (!cache) args.push("--no-cache");
     if (filter) args.push("--filter-pattern", filter);
@@ -228,9 +237,9 @@ function main(argv) {
       maxBuffer: 64 * 1024 * 1024,
       env: { ...process.env, EVAL_MODEL: model, PROMPTFOO_DISABLE_TELEMETRY: "1", PROMPTFOO_DISABLE_UPDATE: "1" },
     });
-    writeFileSync(join(outDir, `${s.skill}.log`), `${r.stdout ?? ""}${r.stderr ?? ""}`);
+    writeFileSync(log, `${r.stdout ?? ""}${r.stderr ?? ""}`);
     if (!existsSync(out)) {
-      summaries.push({ ...summarise(s.skill, {}), errors: [`promptfoo exited ${r.status} with no results. Log: ${join(outDir, `${s.skill}.log`)}`] });
+      summaries.push({ ...summarise(s.skill, {}), errors: [`promptfoo exited ${r.status} with no results. Log: ${log}`] });
       continue;
     }
     summaries.push(summarise(s.skill, JSON.parse(readFileSync(out, "utf8"))));
