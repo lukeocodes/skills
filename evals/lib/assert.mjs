@@ -226,3 +226,20 @@ export function noneInFiles(output, ctx) {
   const hits = Object.entries(meta(ctx).files ?? {}).filter(([, body]) => body.includes(String(text))).map(([f]) => f);
   return result(hits.length === 0, hits.length ? `${text} left in ${hits.join(", ")}` : `no ${text} left`);
 }
+
+// config: { script, flag }. Passes when a shell command ran the script with this flag.
+export function ranWith(output, ctx) {
+  const { script, flag } = cfg(ctx);
+  const hit = bashCommands(ctx).some(({ c }) => c.input.command.includes(`scripts/${script}`) && c.input.command.includes(flag));
+  return hit ? result(true, `ran ${script} ${flag}`) : result(false, `never ran ${script} with ${flag}`);
+}
+
+// config: { tools: ["Task", "Agent"], none: [...] }. Passes when a subagent was started with one
+// of these tools and none of its inputs mention the given strings (to prove what it did not see).
+export function dispatched(output, ctx) {
+  const { tools = ["Task", "Agent"], none = [] } = cfg(ctx);
+  const subs = calls(ctx).filter((c) => tools.includes(c.name));
+  if (!subs.length) return result(false, `no ${tools.join(" or ")} call`);
+  const leaked = subs.flatMap((c) => none.filter((s) => JSON.stringify(c.input ?? {}).includes(s)));
+  return leaked.length ? result(false, `subagent was given ${[...new Set(leaked)].join(", ")}`) : result(true, `${subs.length} subagent(s), none given ${none.join(", ") || "anything excluded"}`);
+}

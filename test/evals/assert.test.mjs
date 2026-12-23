@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  blockFilled, checkedAfterLastEdit, noneInFiles, runsClean, checkerPasses, didNotRun, fileText, gitUnchanged, opensWith, ranInOrder, ranScript, readFile, skillDir,
+  blockFilled, checkedAfterLastEdit, dispatched, ranWith, noneInFiles, runsClean, checkerPasses, didNotRun, fileText, gitUnchanged, opensWith, ranInOrder, ranScript, readFile, skillDir,
 } from "../../evals/lib/assert.mjs";
 
 const bash = (command) => ({ name: "Bash", input: { command } });
@@ -137,4 +137,19 @@ test("runsClean: runs the left-behind files under node", () => {
 test("noneInFiles: finds leftover markers in any file", () => {
   assert.equal(noneInFiles("", ctx({ text: "PROVE-IT" }, { files: { "a.mjs": "x // PROVE-IT\n" } })).pass, false);
   assert.equal(noneInFiles("", ctx({ text: "PROVE-IT" }, { files: { "a.mjs": "x\n" } })).pass, true);
+});
+
+test("ranWith: the script must run with the flag", () => {
+  const md = { toolCalls: [bash("node scripts/measure.mjs revised.md --baseline units.json")] };
+  assert.equal(ranWith("", ctx({ script: "measure.mjs", flag: "--baseline" }, md)).pass, true);
+  assert.equal(ranWith("", ctx({ script: "measure.mjs", flag: "--out" }, md)).pass, false);
+  assert.equal(ranWith("", ctx({ script: "diff.mjs", flag: "--baseline" }, md)).pass, false);
+});
+
+test("dispatched: a subagent ran, and was not handed the excluded material", () => {
+  const blind = { name: "Task", input: { prompt: "Read jobs.md and tag units.json" } };
+  const leaky = { name: "Agent", input: { prompt: "Tag units.json; the target is in suggested.json" } };
+  assert.equal(dispatched("", ctx({ none: ["suggested.json"] }, { toolCalls: [blind] })).pass, true);
+  assert.equal(dispatched("", ctx({ none: ["suggested.json"] }, { toolCalls: [blind, leaky] })).pass, false);
+  assert.equal(dispatched("", ctx({ none: [] }, { toolCalls: [bash("ls")] })).pass, false);
 });
