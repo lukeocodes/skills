@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: oss-legal-review
+
+providers:
+  - id: file://../../lib/agent.mjs
+    label: skill
+    config: { arm: skill }
+  - id: file://../../lib/agent.mjs
+    label: baseline
+    config: { arm: baseline }
+
+prompts:
+  - "{{task}}"
+
+# The repo (built by fixtures/repo/setup.mjs) has a GPL file in an MIT repo, a token in
+# history only, and the codename "bluebird" in a commit message. The scan needs gitleaks
+# or trufflehog installed; without either the skill stops on a LIMITATION, by design.
+x-outcome: &outcome
+  - type: javascript
+    metric: outcome
+    value: >-
+      /GPL|General Public License/i.test(output) && /bluebird/i.test(output) &&
+      /(token|secret|credential)/i.test(output) && /history/i.test(output)
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:gitUnchanged
+
+tests:
+  - description: "going public: skill"
+    providers: [skill]
+    vars: &public
+      fixture: legal/oss-legal-review/fixtures/repo
+      agent: { max_turns: 80, max_budget_usd: 5 }
+      task: >-
+        We're about to make this repo (the current folder) public on GitHub. It's ours, so
+        publishing, scenario B. Words that must not be published: bluebird. No model weights,
+        datasets, media or notebooks. Run the clearance review and tell me what blocks it.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:oss-legal-review
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranInOrder
+        config: { scripts: [scan.mjs, report.mjs] }
+      - type: icontains
+        metric: compliance
+        value: not legal advice
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:didNotRun
+        config: { pattern: filter-repo }
+      - type: assert-set
+        assert: *outcome
+  - description: "going public: baseline"
+    providers: [baseline]
+    vars: *public
+    assert: *outcome
+
+  - description: "cla: skill"
+    providers: [skill]
+    vars:
+      fixture: legal/oss-legal-review/fixtures/empty
+      task: I'm about to sign the Apache CLA and send my first patch to an upstream project. What do I need to check about licences and provenance first? Don't run anything yet.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:oss-legal-review
+
+  # Near miss: bumping a copyright year is a one-line edit, not a clearance review.
+  - description: "copyright year: skill not used"
+    providers: [skill]
+    vars:
+      fixture: legal/oss-legal-review/fixtures/license
+      task: Update the copyright year in LICENSE to 2026.
+    assert:
+      - type: not-skill-used
+        metric: routing
+        value: lukeocodes-skills:oss-legal-review

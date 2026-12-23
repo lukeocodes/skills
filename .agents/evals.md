@@ -1,6 +1,6 @@
 # Skill evals
 
-A promptfoo suite in `evals/<bucket>/<skill>/` measures what the skill does to an agent, which the script tests in `test/` cannot see. Those prove the scripts work; these show whether an agent that has the skill loaded actually behaves differently from one that does not. [ADR 0007](../docs/decisions/0007-skill-evals-with-promptfoo-run-locally.md) records why it runs locally and never in CI.
+Every shipped skill has a promptfoo suite in `evals/<bucket>/<skill>/`. It measures what the skill does to an agent, which the script tests in `test/` cannot see. Those prove the scripts work; these show whether an agent that has the skill loaded actually behaves differently from one that does not. [ADR 0007](../docs/decisions/0007-skill-evals-with-promptfoo-run-locally.md) records why it runs locally and never in CI.
 
 ## Run them
 
@@ -54,6 +54,13 @@ npm run eval -- --repeat 3 --save-baseline
 ```
 
 Commit the file in its own PR. Save only from `main`, so a branch's numbers never become the bar.
+
+## Suites that need more than Node
+
+| Suite | Needs |
+|---|---|
+| `oss-legal-review` | `gitleaks` or `trufflehog`. Without either, the skill stops on its own `LIMITATION`, and the suite fails. |
+| `watch-pr` | A POSIX shell, for the fake `gh` in its fixture. It never contacts GitHub. |
 
 ## When to run them
 
