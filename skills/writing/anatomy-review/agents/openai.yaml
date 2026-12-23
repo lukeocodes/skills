@@ -1,0 +1,3 @@
+interface:
+  display_name: "Anatomy Review"
+  short_description: "Compare a draft's anatomy with its form's and suggest edits that keep the voice"

@@ -53,4 +53,4 @@ Possibly. The verdict-like ending warning flags any paragraph whose last sentenc
 
 ## Where it fits
 
-A use-it-anytime standalone for the structure of a piece. It decides the structure and leaves voice, sentence style, and search concerns to whatever else you run on the draft.
+A use-it-anytime standalone for the structure of a piece. It decides the structure and leaves voice, sentence style, and search concerns to whatever else you run on the draft. When you ask for control below the sections, it hands off to [writing-anatomy](./writing-anatomy.md), which budgets what each sentence does.

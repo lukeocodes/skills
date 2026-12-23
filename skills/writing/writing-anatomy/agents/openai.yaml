@@ -1,0 +1,3 @@
+interface:
+  display_name: "Writing Anatomy"
+  short_description: "Design a sentence-level anatomy and get a writing prompt"

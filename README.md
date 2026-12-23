@@ -74,6 +74,8 @@ Model-invoked:
 - **[my-voice](./skills/writing/my-voice/SKILL.md)**: How you write in DMs, public channels, private channels, publications and formal correspondence.
 - **[no-claudisms](./skills/writing/no-claudisms/SKILL.md)**: Strip the tells that mark text as machine-written.
 - **[writing-formula](./skills/writing/writing-formula/SKILL.md)**: Shape a whole article around one reader and one point.
+- **[writing-anatomy](./skills/writing/writing-anatomy/SKILL.md)**: Plan a piece down to the sentence and get a prompt for a writing agent.
+- **[anatomy-review](./skills/writing/anatomy-review/SKILL.md)**: Review a draft's anatomy against its form and suggest edits that keep the voice.
 - **[elements-of-style](./skills/writing/elements-of-style/SKILL.md)**: Strunk's 1918 sentence and paragraph rules.
 - **[diataxis](./skills/writing/diataxis/SKILL.md)**: Tutorials, how-to guides, reference and explanation, kept apart.
 - **[seo](./skills/writing/seo/SKILL.md)**: Get found in web search.

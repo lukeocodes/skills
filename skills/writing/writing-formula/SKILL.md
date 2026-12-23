@@ -26,13 +26,15 @@ Run these in order. Scripts resolve their own paths; call them from anywhere wit
 
 2. **Scaffold.** `node scripts/scaffold.mjs <type> --out draft.md`. It prints each section with a `<!-- role: NAME -->` marker line and its job. Keep every marker. Duplicate a marker block for repeating sections (`1+`, `2+`). Delete optional (`0-1`) blocks you do not need.
 
-3. **Draft** to the rules below, replacing every `[...]` placeholder.
+3. **Anatomy, when asked for.** When the user wants control below the sections (which jobs the sentences do, how many verdicts, how long the sentences run), call the Skill tool with "writing-anatomy" and give it the brief and the type. The scaffold sets the sections; the anatomy sets the sentences inside them.
 
-4. **Check.** `node scripts/check-structure.mjs draft.md <type>`. Fix every `FAIL` and re-run until `RESULT: pass`. For each `WARN verdict-like ending`, either add the fact the sentence was standing in for or cut the sentence; leave it only if it already states something checkable.
+4. **Draft** to the rules below, replacing every `[...]` placeholder.
 
-5. **Review** the judgement items in the self-check below and report them in its format.
+5. **Check.** `node scripts/check-structure.mjs draft.md <type>`. Fix every `FAIL` and re-run until `RESULT: pass`. For each `WARN verdict-like ending`, either add the fact the sentence was standing in for or cut the sentence; leave it only if it already states something checkable.
 
-6. **Publish copy.** `node scripts/strip-roles.mjs draft.md --out final.md` removes the markers.
+6. **Review** the judgement items in the self-check below and report them in its format.
+
+7. **Publish copy.** `node scripts/strip-roles.mjs draft.md --out final.md` removes the markers.
 
 ## Rules
 
@@ -47,7 +49,7 @@ Run these in order. Scripts resolve their own paths; call them from anywhere wit
 
 ## Self-check
 
-Report in exactly this format after step 4 passes:
+Report in exactly this format after step 5 passes:
 
 ```
 STRUCTURE: pass (check-structure.mjs <type>, <n> warn reviewed)

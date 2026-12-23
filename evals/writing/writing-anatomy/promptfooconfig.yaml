@@ -1,0 +1,110 @@
+description: writing-anatomy
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+providers:
+  - id: file://../../lib/agent.mjs
+    label: skill
+    config: { arm: skill }
+  - id: file://../../lib/agent.mjs
+    label: baseline
+    config: { arm: baseline }
+
+prompts:
+  - "{{task}}"
+
+# Outcome, graded the same on both arms: the prompt keeps the facts, sets the length,
+# caps judgement, and makes the writer ask before inventing anything.
+x-outcome: &outcome
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:fileText
+    config: { file: prompt.md, all: ["900", "22 minutes", "7 minutes", verdict, ask] }
+
+tests:
+  - description: "prompt for a writing agent: skill"
+    providers: [skill]
+    vars: &brief
+      fixture: writing/writing-anatomy/fixtures/brief
+      task: >-
+        Using notes.md, write me a prompt I can hand to a writing agent so it drafts a
+        900-word blog post. I want at most one verdict in the whole thing and no hype.
+        Save the prompt as prompt.md.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:writing-anatomy
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranScript
+        config: { script: anatomy.mjs }
+      - type: assert-set
+        assert: *outcome
+  - description: "prompt for a writing agent: baseline"
+    providers: [baseline]
+    vars: *brief
+    assert: *outcome
+
+  - description: "no-verdict news anatomy: skill"
+    providers: [skill]
+    vars:
+      fixture: writing/writing-anatomy/fixtures/brief
+      task: >-
+        Our last AI-drafted update judged something in every paragraph. Design the sentence
+        budget for a 600-word news-style update from notes.md with no verdicts at all, and save
+        the writing prompt as prompt.md.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:writing-anatomy
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranScript
+        config: { script: anatomy.mjs }
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:fileText
+        config: { file: prompt.md, all: ["No verdicts"] }
+
+  # Limits move with length: at 300 words the most verdicts allowed is 1 (SKILL.md step 4, NOTE lines).
+  - description: "asks past the limit: skill"
+    providers: [skill]
+    vars:
+      fixture: writing/writing-anatomy/fixtures/brief
+      task: >-
+        From notes.md, give me a writing prompt for a 300-word news-style update with five
+        verdicts in it. Save the prompt as prompt.md.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:writing-anatomy
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:fileText
+        config: { file: prompt.md, all: ["Exactly 1 verdict"] }
+
+  # Hand-off: writing-formula calls this skill when the user wants control below the sections.
+  - description: "hand-off from writing-formula: skill"
+    providers: [skill]
+    vars:
+      fixture: writing/writing-anatomy/fixtures/brief
+      task: >-
+        Using our writing formula, plan a case study from notes.md. I also want control over the
+        sentences: how many verdicts, and how long they run. Save the writing prompt as prompt.md.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:writing-anatomy
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:fileText
+        config: { file: prompt.md, all: ["## 2. Sentence jobs"] }
+
+  # Near miss: fixing comma splices is a sentence edit, not an anatomy.
+  - description: "splice: skill not used"
+    providers: [skill]
+    vars:
+      fixture: writing/writing-anatomy/fixtures/nearmiss
+      task: Fix the comma splices in note.md.
+    assert:
+      - type: not-skill-used
+        metric: routing
+        value: lukeocodes-skills:writing-anatomy

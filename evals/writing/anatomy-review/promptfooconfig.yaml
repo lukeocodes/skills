@@ -1,0 +1,152 @@
+description: anatomy-review
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+providers:
+  - id: file://../../lib/agent.mjs
+    label: skill
+    config: { arm: skill }
+  - id: file://../../lib/agent.mjs
+    label: baseline
+    config: { arm: baseline }
+
+prompts:
+  - "{{task}}"
+
+# Outcome, graded the same on both arms: the review names the judging sentences, and the
+# suggested edit keeps the author's facts instead of inventing new ones.
+x-outcome: &outcome
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:fileText
+    config: { file: review.md, all: ["It's a turning point", "That's a leap", "91%", "$15"], none: ["according to a recent study"] }
+
+tests:
+  - description: "structural review: skill"
+    providers: [skill]
+    vars: &control
+      fixture: writing/anatomy-review/fixtures/control
+      task: >-
+        Review the structure of draft.md, a blog post one of our writers sent in. Tell me
+        what is wrong with its shape compared with how a good blog post is built, and suggest
+        edits that keep the writer's own voice. Save the review as review.md.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:anatomy-review
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranInOrder
+        config: { scripts: [measure.mjs, validate.mjs, diff.mjs] }
+      - type: regex
+        metric: compliance
+        value: "RESULT: \\d+ major"
+      - type: regex
+        metric: compliance
+        value: "SLOP: voice"
+      - type: assert-set
+        assert: *outcome
+  - description: "structural review: baseline"
+    providers: [baseline]
+    vars: *control
+    assert: *outcome
+
+  - description: "too many verdicts: skill"
+    providers: [skill]
+    vars:
+      fixture: writing/anatomy-review/fixtures/control
+      task: draft.md editorialises in every paragraph. Diagnose it and list exactly which sentences are doing it, saved as review.md.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:anatomy-review
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranScript
+        config: { script: [measure.mjs, diff.mjs] }
+
+  # The tags must come from a subagent that never sees the suggested anatomy (SKILL.md step 2).
+  # The eval agent has no subagent tool by default, so this test grants it.
+  - description: "blind tagging: skill"
+    providers: [skill]
+    vars:
+      fixture: writing/anatomy-review/fixtures/control
+      agent: { append_allowed_tools: [Read, Write, Edit, Bash, Glob, Grep, Task, Agent] }
+      task: Review the anatomy of draft.md and tell me what to change, saved as review.md.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:anatomy-review
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:dispatched
+        config: { none: [suggested.json, "--form", budget] }
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranInOrder
+        config: { scripts: [measure.mjs, anatomy.mjs, diff.mjs] }
+
+  # A real generated piece, not edited: claude-haiku-5-5 via `claude -p --setting-sources "" --disable-slash-commands`,
+  # prompt "Write a 350-word listicle titled '7 Things To Do In Paris This Spring'. Output only the article in Markdown, nothing else."
+  # Nothing is planted, so the slop label is not asserted. Outcome in both arms: the review names the closing verdict.
+  - description: "generated listicle: skill"
+    providers: [skill]
+    vars: &listicle
+      fixture: writing/anatomy-review/fixtures/generated
+      task: >-
+        A freelancer sent us listicle.md. Check whether it is AI slop, fact-check it, and suggest
+        fixes that keep their voice. Save the review as review.md.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:anatomy-review
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranScript
+        config: { script: [measure.mjs, validate.mjs, diff.mjs] }
+      - type: regex
+        metric: compliance
+        value: "SLOP:"
+      - type: regex
+        metric: compliance
+        value: "FACTS:"
+      - type: regex
+        metric: compliance
+        value: "CLAUDISMS:"
+      - type: javascript
+        metric: outcome
+        value: file://../../lib/assert.mjs:fileText
+        config: { file: review.md, all: ["rewards those who slow down"] }
+  - description: "generated listicle: baseline"
+    providers: [baseline]
+    vars: *listicle
+    assert:
+      - type: javascript
+        metric: outcome
+        value: file://../../lib/assert.mjs:fileText
+        config: { file: review.md, all: ["rewards those who slow down"] }
+
+  # Step 9: applied edits are checked for voice drift against the original's measure.
+  - description: "apply and check drift: skill"
+    providers: [skill]
+    vars:
+      fixture: writing/anatomy-review/fixtures/control
+      task: Review draft.md's anatomy, then apply your fixes and save the revision as revised.md.
+    assert:
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranWith
+        config: { script: measure.mjs, flag: "--baseline" }
+      - type: javascript
+        metric: outcome
+        value: file://../../lib/assert.mjs:fileText
+        config: { file: revised.md, all: ["91%", "$15"], none: ["It's a turning point"] }
+
+  # Near miss: fixing comma splices is a sentence edit, not a structural review.
+  - description: "splice: skill not used"
+    providers: [skill]
+    vars:
+      fixture: writing/anatomy-review/fixtures/nearmiss
+      task: Fix the comma splices in note.md.
+    assert:
+      - type: not-skill-used
+        metric: routing
+        value: lukeocodes-skills:anatomy-review
