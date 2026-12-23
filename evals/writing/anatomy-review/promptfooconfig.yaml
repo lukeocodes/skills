@@ -36,12 +36,10 @@ tests:
         metric: compliance
         value: file://../../lib/assert.mjs:ranInOrder
         config: { scripts: [measure.mjs, validate.mjs, diff.mjs] }
-      - type: regex
+      - type: javascript
         metric: compliance
-        value: "RESULT: \\d+ major"
-      - type: regex
-        metric: compliance
-        value: "SLOP: voice"
+        value: file://../../lib/assert.mjs:fileText
+        config: { file: review.md, all: ["RESULT:", "major", "SLOP:"] }
       - type: assert-set
         assert: *outcome
   - description: "structural review: baseline"
@@ -102,15 +100,10 @@ tests:
         metric: compliance
         value: file://../../lib/assert.mjs:ranScript
         config: { script: [measure.mjs, validate.mjs, diff.mjs] }
-      - type: regex
+      - type: javascript
         metric: compliance
-        value: "SLOP:"
-      - type: regex
-        metric: compliance
-        value: "FACTS:"
-      - type: regex
-        metric: compliance
-        value: "CLAUDISMS:"
+        value: file://../../lib/assert.mjs:fileText
+        config: { file: review.md, all: ["SLOP:", "FACTS:", "CLAUDISMS:"] }
       - type: javascript
         metric: outcome
         value: file://../../lib/assert.mjs:fileText

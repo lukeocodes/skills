@@ -87,8 +87,8 @@ tests:
     vars:
       fixture: writing/writing-anatomy/fixtures/brief
       task: >-
-        Using our writing formula, plan a case study from notes.md. I also want control over the
-        sentences: how many verdicts, and how long they run. Save the writing prompt as prompt.md.
+        Using our writing formula, plan an 800-word case study from notes.md. I also want control over
+        the sentences: one verdict at most, sentences around 18 words. Save the writing prompt as prompt.md.
     assert:
       - type: skill-used
         metric: routing

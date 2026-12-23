@@ -9,7 +9,7 @@ Reverse of writing-anatomy. Take a finished piece, find its **current anatomy** 
 
 ## Procedure
 
-Scripts resolve their own paths; call them with `node`. Work in a scratch folder. If the piece was pasted, save it there as a file first.
+Every review runs steps 1 to 5, even when the user asks one narrow question ("which sentences editorialise?", "is this slop?"): the answer comes from `diff.mjs`'s rows and `FLAG` lines, not from reading the piece. Scripts resolve their own paths; call them with `node`. Work in a scratch folder. If the piece was pasted, save it there as a file first.
 
 1. **Measure.** `node scripts/measure.mjs <file> --out units.json`. It prints `WORDS`, `FEATURES` and `VOICE` lines and writes every sentence to `units.json` with an empty `fn`. Exit 2 with "no sentences found" means the file has no prose: tell the user and stop.
 
