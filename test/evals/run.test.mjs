@@ -77,12 +77,3 @@ test("compare: reports only what moved, in points", async () => {
   assert.deepEqual(compare([s], base), ["BASELINE seo: routing +50 pts"]);
   assert.deepEqual(compare([s], { skills: {} }), []);
 });
-
-test("inside: keeps a path inside its folder", async () => {
-  const { inside } = await import("../../evals/run.mjs");
-  const { join, resolve } = await import("node:path");
-  const dir = resolve("results");
-  assert.equal(inside(dir, "seo.json"), join(dir, "seo.json"));
-  assert.throws(() => inside(dir, "../escape.json"));
-  assert.throws(() => inside(dir, join("..", "..", "etc", "passwd")));
-});

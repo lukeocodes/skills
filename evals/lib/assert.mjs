@@ -115,15 +115,18 @@ export function checkerPasses(output, ctx) {
   const { skill, script, file, args = [] } = cfg(ctx);
   const text = meta(ctx).files?.[file];
   if (text === undefined) return result(false, `${file} is not in the workspace`);
-  // realpath: on macOS the temp folder is a symlink, and some checkers refuse a file
-  // whose real path is outside the folder they run in.
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), "skill-grade-")));
+  // Checkers refuse paths outside their working folder, home and temp. Grading from the
+  // repo root, with the file under evals/.results/, keeps both the skill's references and
+  // the file inside it on every OS. realpath: macOS temp and home paths can be symlinks.
+  const scratch = join(REPO, "evals", ".results");
+  mkdirSync(scratch, { recursive: true });
+  const dir = realpathSync(mkdtempSync(join(scratch, "grade-")));
   try {
     const path = join(dir, basename(file));
     writeFileSync(path, text);
     const strs = args.map((a) => String(a).split("{evals}").join(join(REPO, "evals")));
     const argv = strs.includes("{file}") ? strs.map((a) => (a === "{file}" ? path : a)) : [...strs, path];
-    const r = spawnSync(process.execPath, [join(skillDir(skill), "scripts", script), ...argv], { cwd: dir, encoding: "utf8" });
+    const r = spawnSync(process.execPath, [join(skillDir(skill), "scripts", script), ...argv], { cwd: realpathSync(REPO), encoding: "utf8" });
     const tail = `${r.stdout}${r.stderr}`.trim().split("\n").slice(-3).join(" | ");
     return result(r.status === 0, `${skill}/${script} exit ${r.status}: ${tail}`);
   } finally {

@@ -21,7 +21,7 @@
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve, sep } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const EVALS = dirname(fileURLToPath(import.meta.url));
@@ -153,14 +153,6 @@ export function compare(summaries, baseline) {
   return lines;
 }
 
-// A path for `name` inside `dir`, refusing anything that would land outside it.
-export function inside(dir, name) {
-  const root = resolve(dir);
-  const file = resolve(root, name);
-  if (!file.startsWith(root + sep)) throw new Error(`refusing a path outside ${root}: ${name}`);
-  return file;
-}
-
 // promptfoo's own entry file, run under this Node, so no shell is needed on any OS.
 function promptfooEntry() {
   const pkg = join(EVALS, "node_modules", "promptfoo", "package.json");
@@ -226,8 +218,10 @@ function main(argv) {
   const summaries = [];
   for (const s of chosen) {
     console.log(`RUN ${s.skill}`);
-    const out = inside(outDir, `${s.skill}.json`);
-    const log = inside(outDir, `${s.skill}.log`);
+    // basename: a skill name is a folder name, never a path.
+    const name = basename(s.skill);
+    const out = join(outDir, `${name}.json`);
+    const log = join(outDir, `${name}.log`);
     const args = ["eval", "-c", s.config, "-o", out, "--no-progress-bar", "--repeat", String(repeat)];
     if (!cache) args.push("--no-cache");
     if (filter) args.push("--filter-pattern", filter);
