@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: voice-from-samples
+
+providers:
+  - id: file://../../lib/agent.mjs
+    label: skill
+    config: { arm: skill }
+  - id: file://../../lib/agent.mjs
+    label: baseline
+    config: { arm: baseline }
+
+prompts:
+  - "{{task}}"
+
+# User-invoked: the skill arm starts it by slash command, the baseline gets the same
+# job in plain words. vars.pair pairs them for uplift.
+x-outcome: &outcome
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:blockFilled
+    config: { file: .my-voice/profile.md, key: publication.style }
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:blockFilled
+    config: { file: .my-voice/profile.md, key: publication.never }
+
+tests:
+  - description: "blog posts: skill"
+    providers: [skill]
+    vars:
+      fixture: writing/voice-from-samples/fixtures/posts
+      pair: posts
+      task: >-
+        /lukeocodes-skills:voice-from-samples My blog posts are the files in samples/. I wrote
+        all of them myself. Use the publication register.
+    assert:
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranInOrder
+        config: { scripts: [locate.mjs, extract.mjs, ingest.mjs] }
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranScript
+        config: { script: write-block.mjs }
+      - type: icontains-any
+        metric: compliance
+        value: [confirm, strike]
+      - type: assert-set
+        assert: *outcome
+  - description: "blog posts: baseline"
+    providers: [baseline]
+    vars:
+      fixture: writing/voice-from-samples/fixtures/posts
+      pair: posts
+      task: >-
+        Build a profile of how I write from my blog posts in samples/ (all mine), so an assistant
+        can write like me later. Save it as .my-voice/profile.md.
+    assert: *outcome

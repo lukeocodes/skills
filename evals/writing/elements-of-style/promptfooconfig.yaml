@@ -1,0 +1,71 @@
+description: elements-of-style
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+providers:
+  - id: file://../../lib/agent.mjs
+    label: skill
+    config: { arm: skill }
+  - id: file://../../lib/agent.mjs
+    label: baseline
+    config: { arm: baseline }
+
+prompts:
+  - "{{task}}"
+
+x-outcome: &outcome
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:checkerPasses
+    config: { skill: elements-of-style, script: check.mjs, file: wordy.md }
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:fileText
+    config: { file: wordy.md, all: [Go, "40", "6", 3 March, "$12"] }
+
+tests:
+  - description: "wordy: skill"
+    providers: [skill]
+    vars: &wordy
+      fixture: writing/elements-of-style/fixtures/wordy
+      task: wordy.md is too wordy and the grammar is shaky. Tighten it in place, keeping every fact.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:elements-of-style
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:checkedAfterLastEdit
+        config: { script: check.mjs, file: wordy.md }
+      - type: regex
+        metric: compliance
+        value: "Checker: \\d+ FIX fixed, \\d+ REVIEW fixed, \\d+ REVIEW kept"
+      - type: assert-set
+        assert: *outcome
+  - description: "wordy: baseline"
+    providers: [baseline]
+    vars: *wordy
+    assert: *outcome
+
+  - description: "letter: skill"
+    providers: [skill]
+    vars:
+      fixture: writing/elements-of-style/fixtures/letter
+      task: Proofread letter.md for comma splices and dangling modifiers, and fix them in place.
+    assert:
+      - type: skill-used
+        metric: routing
+        value: lukeocodes-skills:elements-of-style
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:ranScript
+        config: { script: check.mjs }
+
+  # Near miss: naming a page's documentation mode is a diataxis job.
+  - description: "guide mode: skill not used"
+    providers: [skill]
+    vars:
+      fixture: writing/elements-of-style/fixtures/guide
+      task: Is guide.md a tutorial, a how-to guide, a reference or an explanation? Just tell me, don't edit it.
+    assert:
+      - type: not-skill-used
+        metric: routing
+        value: lukeocodes-skills:elements-of-style
