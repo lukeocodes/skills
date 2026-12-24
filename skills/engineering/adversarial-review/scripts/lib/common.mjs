@@ -1,5 +1,6 @@
 // Shared helpers for this skill's scripts: preflight, safe paths, git without a shell.
 import { spawnSync } from "node:child_process";
+import { realpathSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { resolve, sep } from "node:path";
 
@@ -18,11 +19,15 @@ export const nodeOk = () => {
   return [major >= 18, `Node ${process.versions.node} is too old, on ${PLATFORM} (scripts use Node 18 built-ins). Install Node 18 or later.`];
 };
 
+// The temp folder's real path too: on macOS tmpdir() is a link, and git and
+// mkdtemp callers hand back the path it points to.
+const realTmp = () => { try { return realpathSync(tmpdir()); } catch { return tmpdir(); } };
+
 // Resolves a path and refuses anything outside the current, home or temp folder.
 export function safePath(p) {
   const file = resolve(String(p));
   const inside = (dir) => file === dir || file.startsWith(dir + sep);
-  if (!(inside(process.cwd()) || inside(homedir()) || inside(tmpdir()) || file.startsWith("/tmp/") || file.startsWith("/private/tmp/"))) {
+  if (!(inside(process.cwd()) || inside(homedir()) || inside(tmpdir()) || inside(realTmp()) || file.startsWith("/tmp/") || file.startsWith("/private/tmp/"))) {
     console.error(`path outside the current, home or temp folder: ${file}`);
     process.exit(2);
   }

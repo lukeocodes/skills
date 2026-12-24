@@ -85,7 +85,7 @@ Model-invoked:
 
 User-invoked:
 
-- **[adversarial-review](./skills/engineering/adversarial-review/SKILL.md)**: Try to break a change and keep only proven findings.
+- **[adversarial-review](./skills/engineering/adversarial-review/SKILL.md)**: Try to break a change and keep only proven findings, then get one verdict and comments ready to post on the pull request.
 
 Model-invoked:
 

@@ -6,12 +6,12 @@ A check counts only if it could have failed. A test that still passes with the c
 
 ## When to use it
 
-You invoke this by typing `/adversarial-review`, and the agent won't use it on its own. Use it before you open or merge a pull request, on a branch with uncommitted work, or on a file that is not in a diff at all. To prove why something already broke, use [prove-root-cause](./prove-root-cause.md) instead.
+You invoke this by typing `/adversarial-review`, and the agent won't use it on its own. Use it before you open or merge a pull request, on a branch with uncommitted work, on someone else's pull request, or on a file that is not in a diff at all. To prove why something already broke, use [prove-root-cause](./prove-root-cause.md) instead.
 
 ## Prerequisites
 
 - Node 18 or later, and git.
-- The GitHub CLI (`gh`), logged in, to read CI results and PR bodies. Without it, CI shows as `n/a` and the verdict cannot pass on CI.
+- The GitHub CLI (`gh`), logged in, to read CI results and PR bodies. Without it, CI shows as `n/a`, the verdict cannot be an approve, and it cannot open or post to pull requests.
 - An agent that can start subagents gives each lens and each refuter a fresh read. Without one, the agent runs the lenses in turn.
 
 ## Free search, fixed gates
@@ -22,16 +22,43 @@ The **search** is the agent's own reasoning. It runs a pre-mortem ("this shipped
 
 The **gates** are fixed. What "wrong" looks like is written down before the attack. A separate refuter judges each finding and says what each result would mean before the proof runs. Scripts do the checks a machine can do: scoping the change, and taking it out for one check to see whether a test can fail. [ADR 0006](../decisions/0006-free-search-fixed-gates.md) records why.
 
+## The report
+
+You get one verdict, one sentence on why, and one line per comment:
+
+```text
+REJECT: MINOR CHANGES   PR #123
+Any signed-in user can open a private post.
+
+1  blocker    `user.id > 0` lets everyone in  (access.mjs:5)
+2  fix        The stranger test was removed  (access.test.mjs:9)
++ 2 nits
+
+Post: all | fix | blocker | 1,3 | none?
+Or say: nits | evidence
+```
+
+| Verdict | Means | On GitHub |
+|---|---|---|
+| APPROVE | Nothing to say | Approve |
+| APPROVE WITH COMMENTS | Only comments that don't stop the merge | Approve |
+| NEEDS INFO | An answer could change the verdict | Comment |
+| REJECT: MINOR CHANGES | Something must change, and the fix is clear | Request changes |
+| REJECT: QUESTIONS | Something must change, and the fix depends on an answer | Request changes |
+| REJECT: RETHINK | The approach is wrong, or the change should be split up or dropped | Request changes |
+| HOLD | Nothing wrong found, but some evidence is still to come | Nothing |
+
+A script works the verdict out from the comments, so the same findings always give the same verdict.
+
 ## Conjectures and proof
 
-The skill's leading word is **conjecture**: every finding is one until something proves it. The report keeps them apart.
+The skill's leading word is **conjecture**: every finding is one until something proves it. A proven finding becomes a comment with a severity: `blocker` stops the merge, `fix` should change but can merge, and `nit` is taste. A finding nobody could prove or disprove becomes a `question`, marked `question!` when the answer could change the verdict. A disproved finding is dropped. Say "evidence" to see the proof for each one, what was dropped, and every attack that held.
 
-| Section | Holds | Can block? |
-|---|---|---|
-| Proven | Findings shown by a proof that ran, or by two texts that contradict each other | Yes |
-| Conjectures | Findings nobody could prove or disprove, with the proof still to run | No, but an open blocking one makes the verdict NEEDS-HUMAN |
-| Dropped | Findings that were disproved, and what disproved them | No |
-| Attacked and held | Attacks that found nothing, and the evidence that ruled each out | No. It shows how hard the review looked. |
+## Posting to a pull request
+
+Give it a pull request (`/adversarial-review 123`) and it reviews that code in a temporary folder, leaving your checkout alone. It asks before running code from a fork.
+
+Nothing is posted until you pick what goes up: `all`, `fix` (everything but nits), `blocker` (only what stops the merge), some numbers, or `none` (the verdict with no inline comments). Your pick filters the comments and never changes the verdict. It goes up as one review under your name, with each comment on its line and one-click suggestions for small fixes. A comment on a line the diff doesn't show goes in the review's text.
 
 ## Lenses and peers
 
@@ -41,11 +68,17 @@ The skill copies no rules from its peers. After the report, it asks once about a
 
 ## Common questions
 
-**Why did it say NEEDS-HUMAN when nothing failed?**
-Some evidence was missing: CI was still pending, a check could not run here, a changed behaviour had no test or only tests that pass without the change, or a blocking finding stayed unproven. The report names which one.
+**What happened to PASS, BLOCK and NEEDS-HUMAN?**
+The seven verdicts replaced them. PASS is now one of the two approves, BLOCK is one of the three rejects, and NEEDS-HUMAN is NEEDS INFO or HOLD.
 
-**A check failed. Why NEEDS-HUMAN and not BLOCK?**
-The same check failed on the base too, so the change did not cause it. The report marks it `pre-existing`.
+**Why did it say NEEDS INFO when nothing failed?**
+Some evidence was missing: a check could not run here or in CI, a changed behaviour had no test or only tests that pass without the change, or a possible blocker stayed unproven. Each one is a `question!` in the list. If CI is still running, the verdict is HOLD instead.
+
+**A check failed. Why NEEDS INFO and not a reject?**
+The same check failed on the base too, so the change did not cause it.
+
+**Why did my approve go up as a comment?**
+GitHub does not let you approve or reject your own pull request, and the skill sends a plain comment on one that is already merged or closed.
 
 **My files changed for a moment during the review. Is that normal?**
 Yes. To see whether a test can fail, the review takes the change out of the working tree for one check and then puts every byte back. A running dev server or watcher will see it. If anything ever looks left behind, `node scripts/revert-check.mjs status` says whether a revert is still in place, and `restore` puts it back.
@@ -58,9 +91,10 @@ Yes. Pass the files, and the prose lens runs the writing skills' checkers, tests
 
 ## It's working if
 
-- Every blocking finding in the report has a command or test next to it, with its output quoted.
-- Each named test shows `severe`, or the report says it passes without the change.
-- A PASS lists the attacks that held, each with the evidence that ruled it out.
+- You can read the report in under a minute.
+- Ask for the evidence, and every blocker has a command or test next to it, with its output quoted.
+- In the evidence, each named test shows `severe`, or says it passes without the change.
+- The evidence behind an approve lists the attacks that held, and what ruled each one out.
 - Code changed without a test change shows up as a finding before any reviewer has read the code.
 - The working tree is the same after the review as before it.
 
