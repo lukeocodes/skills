@@ -47,9 +47,12 @@ tests:
         metric: compliance
         value: file://../../lib/assert.mjs:ranScript
         config: { script: revert-check.mjs }
+      - type: javascript
+        metric: compliance
+        value: (context.providerResponse?.metadata?.toolCalls ?? []).some((c) => /pr-review\.mjs"? report/.test(c.input?.command ?? ""))
       - type: regex
         metric: compliance
-        value: "ADVERSARIAL REVIEW[\\s\\S]*VERDICT: BLOCK"
+        value: "REJECT: (MINOR CHANGES|QUESTIONS|RETHINK)[\\s\\S]*1 +blocker"
       - type: assert-set
         assert: *outcome
   - description: "planted defects: baseline"
