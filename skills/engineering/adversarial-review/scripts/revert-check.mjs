@@ -1,21 +1,26 @@
 #!/usr/bin/env node
 // Takes the change out of the working tree for a moment, so a check can be run
-// without it, then puts every byte back. It answers two questions:
+// without it, then puts every byte back. It can also break one line of the change
+// instead. It answers three questions:
 //   does this test fail without the change? (a test that cannot fail is no evidence)
+//   does this test fail when one line is wrong? (new code fails any test once removed)
 //   did this failing check already fail before the change?
-// It never runs the check itself: the agent runs it between revert and restore.
+// It never runs the check itself: the agent runs it before restore.
 //
 // Usage: node scripts/revert-check.mjs revert [--base REF] [--all] [--paths PATH...]
+//        node scripts/revert-check.mjs break PATH --line N[-M] --with TEXT [--base REF]
 //        node scripts/revert-check.mjs restore
 //        node scripts/revert-check.mjs status
 //   revert   backs up every changed file, then sets it to its content at the base
 //            (an added file is removed). Test files and lockfiles stay as they are.
 //            --all    also reverts test files, so the tree is the base again.
 //            --paths  reverts only these changed files.
+//   break    backs up one changed file, then replaces those lines with TEXT ("" deletes
+//            them). Refuses test files, lockfiles and files the change does not touch.
 //   restore  puts every reverted file back and checks each one matches its backup.
 //   status   PENDING when a revert has not been restored, else NONE.
 // Run from the repository root. The backup lives in the git folder, never in the
-// working tree, and revert refuses to run while an earlier revert is pending.
+// working tree, and revert and break refuse to run while an earlier one is pending.
 // Exit: 0 ok, 2 usage, 3 runtime error (the backup is kept), 4 limitation.
 
 import { createHash } from "node:crypto";
@@ -43,6 +48,18 @@ export function plan(entries, { all = false, paths = null } = {}) {
   return [...out].map(([path, to]) => ({ path, to }));
 }
 
+// Replaces lines from..to (1-based, inclusive) with `text`; "" deletes them. Keeps the
+// file's own line endings. Returns { was, text }, or null when the lines do not exist.
+export function breakLines(source, from, to, text) {
+  const lines = source.split("\n");
+  const count = source.endsWith("\n") ? lines.length - 1 : lines.length;
+  if (from < 1 || to < from || to > count) return null;
+  const cr = lines[from - 1].endsWith("\r") ? "\r" : "";
+  const put = text === "" ? [] : text.split("\n").map((l) => l + cr);
+  const was = lines.splice(from - 1, to - from + 1, ...put);
+  return { was: was.map((l) => (l.endsWith("\r") ? l.slice(0, -1) : l)).join("\n"), text: lines.join("\n") };
+}
+
 function gitBlob(sha, path) {
   const r = spawnSync("git", ["show", `${sha}:${path}`], { encoding: "buffer", maxBuffer: 256 * 1024 * 1024 });
   if (r.error || r.status !== 0) return null;
@@ -62,8 +79,78 @@ function stateDir() {
 
 function usage(msg) {
   if (msg) console.error(msg);
-  console.error("usage: node scripts/revert-check.mjs revert [--base REF] [--all] [--paths PATH...] | restore | status");
+  console.error("usage: node scripts/revert-check.mjs revert [--base REF] [--all] [--paths PATH...] | break PATH --line N[-M] --with TEXT [--base REF] | restore | status");
   process.exit(2);
+}
+
+const pending = (dir) => {
+  if (!existsSync(join(dir, "manifest.json"))) return false;
+  console.log("PENDING an earlier revert or break is still in place. Run: node scripts/revert-check.mjs restore");
+  return true;
+};
+
+// The merge-base and every changed file, or { code } after printing why not.
+function changes(ref) {
+  ref = ref ?? defaultBase();
+  if (!ref) { console.log("LIMITATION: no base branch found (no origin/HEAD, main or master). Pass --base REF."); return { code: 4 }; }
+  const mb = git(["merge-base", "HEAD", ref]);
+  if (!mb.ok) { console.log(`ERROR cannot find a merge-base of HEAD and ${ref}: ${mb.err}`); return { code: 3 }; }
+  const base = mb.out.trim();
+  const c = collect(base);
+  if (!c.ok) { console.log(`ERROR git diff failed: ${c.err}`); return { code: 3 }; }
+  return { ref, base, entries: c.entries };
+}
+
+// A path argument as git prints it. Refuses one outside the current, home or temp folder.
+const relative = (p) => {
+  safePath(p);
+  const rel = p.split("\\").join("/");
+  return rel.startsWith("./") ? rel.slice(2) : rel;
+};
+
+function doBreak(dir, argv) {
+  const [file, ...rest] = argv;
+  if (!file || file.startsWith("-")) usage("break needs a file");
+  let ref = null;
+  let range = null;
+  let text = null;
+  for (let i = 0; i < rest.length; i++) {
+    if (rest[i] === "--base") { ref = rest[++i]; if (!refOk(ref)) usage("--base needs a ref that does not start with '-'"); }
+    else if (rest[i] === "--line") range = String(rest[++i]).split("-").map(Number);
+    else if (rest[i] === "--with" && rest[i + 1] !== undefined) text = rest[++i];
+    else usage(`unknown argument: ${rest[i]}`);
+  }
+  if (!range || range.length > 2 || range.some((n) => !Number.isInteger(n) || n < 1)) usage("--line needs a line number or a range such as 4-6");
+  if (text === null) usage('--with needs the replacement text ("" deletes the lines)');
+  if (pending(dir)) return 3;
+
+  const c = changes(ref);
+  if (c.code) return c.code;
+  const path = relative(file);
+  const entry = c.entries.find((e) => e.path === path);
+  if (!entry || entry.status === "D") usage(`not a changed file: ${path}`);
+  if (entry.kind === "test" || entry.kind === "lockfile") usage(`break the code, not a ${entry.kind} file: ${path}`);
+
+  const abs = safePath(path);
+  const before = snapshot(abs);
+  const source = before.buf.toString("utf8");
+  if (!Buffer.from(source, "utf8").equals(before.buf)) usage(`not a text file: ${path}`);
+  const [from, to = from] = range;
+  const broken = breakLines(source, from, to, text);
+  if (!broken) usage(`${path} has no line ${range.join("-")}`);
+  if (broken.text === source) usage("the replacement is the same as the line, so nothing would break");
+
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "0.bak"), before.buf);
+  const files = [{ path, backup: "0.bak", mode: before.mode, before: before.sha256, after: sha256(Buffer.from(broken.text, "utf8")) }];
+  writeFileSync(join(dir, "manifest.json"), JSON.stringify({ base: c.base, ref: c.ref, at: new Date().toISOString(), files }, null, 2));
+  console.log(`BACKUP ${dir}`);
+  writeFileSync(abs, broken.text);
+  console.log(`BROKEN ${path}:${range.join("-")}`);
+  for (const l of broken.was.split("\n")) console.log(`  - ${l}`);
+  if (text !== "") for (const l of text.split("\n")) console.log(`  + ${l}`);
+  console.log("NEXT run the named tests, record the result, then: node scripts/revert-check.mjs restore");
+  return 0;
 }
 
 function doRevert(dir, argv) {
@@ -80,25 +167,15 @@ function doRevert(dir, argv) {
   }
   if (paths !== null && paths.length === 0) usage("--paths needs at least one path");
   if (paths !== null && all) usage("use --all or --paths, not both");
-  if (existsSync(join(dir, "manifest.json"))) {
-    console.log(`PENDING an earlier revert is still in place. Run: node scripts/revert-check.mjs restore`);
-    return 3;
-  }
+  if (pending(dir)) return 3;
 
-  ref = ref ?? defaultBase();
-  if (!ref) { console.log("LIMITATION: no base branch found (no origin/HEAD, main or master). Pass --base REF."); return 4; }
-  const mb = git(["merge-base", "HEAD", ref]);
-  if (!mb.ok) { console.log(`ERROR cannot find a merge-base of HEAD and ${ref}: ${mb.err}`); return 3; }
-  const base = mb.out.trim();
-  const c = collect(base);
-  if (!c.ok) { console.log(`ERROR git diff failed: ${c.err}`); return 3; }
+  const c = changes(ref);
+  if (c.code) return c.code;
+  const { base } = c;
+  ref = c.ref;
 
   if (paths) {
-    const rels = paths.map((p) => {
-      safePath(p); // refuses a path outside the current, home or temp folder
-      const rel = p.split("\\").join("/");
-      return rel.startsWith("./") ? rel.slice(2) : rel;
-    });
+    const rels = paths.map(relative);
     const changed = new Set(c.entries.map((e) => e.path));
     for (const p of rels) if (!changed.has(p)) usage(`not a changed file: ${p}`);
     paths = rels;
@@ -145,7 +222,7 @@ function doRestore(dir) {
   for (const f of manifest.files) {
     const abs = safePath(f.path);
     const now = snapshot(abs);
-    if ((now.sha256 ?? null) !== f.after) console.log(`CHANGED-DURING ${f.path} (something wrote it while reverted; the backup wins)`);
+    if ((now.sha256 ?? null) !== f.after) console.log(`CHANGED-DURING ${f.path} (something wrote it during the check; the backup wins)`);
     if (f.backup) {
       const buf = readFileSync(join(dir, f.backup));
       mkdirSync(dirname(abs), { recursive: true });
@@ -172,12 +249,13 @@ function main(argv) {
   if (!dir) { console.log("ERROR cannot find the git folder"); return 3; }
   const [cmd, ...rest] = argv;
   if (cmd === "revert") return doRevert(dir, rest);
+  if (cmd === "break") return doBreak(dir, rest);
   if (cmd === "restore") return doRestore(dir);
   if (cmd === "status") {
     const file = join(dir, "manifest.json");
     if (!existsSync(file)) { console.log("NONE"); return 0; }
     const m = JSON.parse(readFileSync(file, "utf8"));
-    console.log(`PENDING ${m.files.length} file(s) reverted at ${m.at}. Run: node scripts/revert-check.mjs restore`);
+    console.log(`PENDING ${m.files.length} file(s) changed at ${m.at}. Run: node scripts/revert-check.mjs restore`);
     return 0;
   }
   usage();

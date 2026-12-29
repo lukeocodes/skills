@@ -1,8 +1,8 @@
 ## What it does
 
-Reviews a change by trying to break it, then keeps only the findings it can prove. It works on any artifact: code, tests, infra, config, prompts, docs or a blog post. It works out what "correct" means from the PR, the issue, the surrounding code and the project's conventions, imagines the worst way the change could fail, sends fresh reviewers to attack it, and ends on a verdict of PASS, BLOCK or NEEDS-HUMAN.
+Reviews a change by trying to break it, then keeps only the findings it can prove. It works on any artifact: code, tests, infra, config, prompts, docs or a blog post. It works out what "correct" means from the PR, the issue, the surrounding code and the project's conventions, imagines the worst way the change could fail, sends fresh reviewers to attack it, and ends on one verdict and a short list of comments.
 
-A check counts only if it could have failed. A test that still passes with the change taken out is no evidence for it, and a finding blocks only once a proof that could have gone the other way goes against it.
+A check counts only if it could have failed. A test that still passes with the change taken out, or with one line of it broken, is no evidence for it, and a finding blocks only once a proof that could have gone the other way goes against it.
 
 ## When to use it
 
@@ -20,7 +20,7 @@ The review has two halves that follow different rules.
 
 The **search** is the agent's own reasoning. It runs a pre-mortem ("this shipped and broke badly: what happened?") and writes ranked hypotheses about this change. Each lens attacks the hypotheses it is given and whatever else looks weak. The `adversary` lens gets no checklist and no hypotheses, so it disagrees on its own grounds.
 
-The **gates** are fixed. What "wrong" looks like is written down before the attack. A separate refuter judges each finding and says what each result would mean before the proof runs. Scripts do the checks a machine can do: scoping the change, and taking it out for one check to see whether a test can fail. [ADR 0006](../decisions/0006-free-search-fixed-gates.md) records why.
+The **gates** are fixed. What "wrong" looks like is written down before the attack. A separate refuter judges each finding and says what each result would mean before the proof runs. Scripts do the checks a machine can do: scoping the change, and taking it out or breaking one line of it for one check to see whether a test can fail. [ADR 0006](../decisions/0006-free-search-fixed-gates.md) and [ADR 0010](../decisions/0010-break-one-line-to-test-the-tests.md) record why.
 
 ## The report
 
@@ -72,7 +72,7 @@ The skill copies no rules from its peers. After the report, it asks once about a
 The seven verdicts replaced them. PASS is now one of the two approves, BLOCK is one of the three rejects, and NEEDS-HUMAN is NEEDS INFO or HOLD.
 
 **Why did it say NEEDS INFO when nothing failed?**
-Some evidence was missing: a check could not run here or in CI, a changed behaviour had no test or only tests that pass without the change, or a possible blocker stayed unproven. Each one is a `question!` in the list. If CI is still running, the verdict is HOLD instead.
+Some evidence was missing: a check could not run here or in CI, a changed behaviour had no test or only tests that still pass when the code is removed or broken, or a possible blocker stayed unproven. Each one is a `question!` in the list. If CI is still running, the verdict is HOLD instead.
 
 **A check failed. Why NEEDS INFO and not a reject?**
 The same check failed on the base too, so the change did not cause it.
@@ -80,8 +80,11 @@ The same check failed on the base too, so the change did not cause it.
 **Why did my approve go up as a comment?**
 GitHub does not let you approve or reject your own pull request, and the skill sends a plain comment on one that is already merged or closed.
 
+**My tests pass and cover the code. Why does it say the behaviour is untested?**
+It broke a line of that behaviour and every test still passed. Ask for the evidence to see which line it broke, and with what. A common cause is a test input that is refused for two reasons at once, so removing either check changes nothing.
+
 **My files changed for a moment during the review. Is that normal?**
-Yes. To see whether a test can fail, the review takes the change out of the working tree for one check and then puts every byte back. A running dev server or watcher will see it. If anything ever looks left behind, `node scripts/revert-check.mjs status` says whether a revert is still in place, and `restore` puts it back.
+Yes. To see whether a test can fail, the review takes the change out of the working tree, or breaks one line of it, for one check and then puts every byte back. A running dev server or watcher will see it. If anything ever looks left behind, `node scripts/revert-check.mjs status` says whether a change is still in place, and `restore` puts it back.
 
 **It asked me to install skills. Will it keep asking?**
 No. Your answer for each skill is saved, and a skipped skill is never offered again. Ask the agent to forget the answer if you change your mind.
@@ -93,7 +96,7 @@ Yes. Pass the files, and the prose lens runs the writing skills' checkers, tests
 
 - You can read the report in under a minute.
 - Ask for the evidence, and every blocker has a command or test next to it, with its output quoted.
-- In the evidence, each named test shows `severe`, or says it passes without the change.
+- In the evidence, each named test shows `severe`, or says it passes without the change. Each behaviour with a `severe` test also shows `caught` or `survived`.
 - The evidence behind an approve lists the attacks that held, and what ruled each one out.
 - Code changed without a test change shows up as a finding before any reviewer has read the code.
 - The working tree is the same after the review as before it.

@@ -91,15 +91,16 @@ Gather all of it, then read the results.
 2. Local checks. The project's CI configuration (`.github/workflows/`, `.gitlab-ci.yml` and the like) is the source of truth for what passing means. Run the same lint, type, build and test commands locally, from the repository root, without changing them. If a command needs secrets, services or a platform you lack, record it as `n/a` with the reason.
 3. Was it already failing? For each check that fails, run the [revert check](#the-revert-check) with `--all` and run the failing check again. If it fails on the base too, it is `pre-existing`, not caused by the change.
 4. Can the tests fail? For every changed behaviour in a `code`, `infra` or `config` file, name the test that exercises it, or record that none does. Then run the [revert check](#the-revert-check) and run the named tests. A test that still passes without the change is `not-severe`: it is no evidence, and the behaviour counts as untested. A changed prompt or doc is not a test of code.
-5. Prose checks. For `prose` and `prompt` files, run the scripts the prose peers ship (for example `no-claudisms`' validator) and check that every link and every command or code sample in the text works.
+5. Would the tests notice wrong code? New code makes any test that imports it fail once it is removed, so `severe` alone does not show that a test checks the result. List every rule the change implements: each guard, limit, cap and error path, and each rule the intent states. For each one with a `severe` test, worst damage first, run the [break check](#the-break-check) and the named tests: once with the rule deleted, and once with its limit moved by one if it has a limit. Do both, because a test can catch one and miss the other. If a test fails it is `caught`. If they all pass it is `survived`, and that rule counts as untested. Stop after twenty breaks and record each rule left as `not broken`.
+6. Prose checks. For `prose` and `prompt` files, run the scripts the prose peers ship (for example `no-claudisms`' validator) and check that every link and every command or code sample in the text works.
 
 Record each piece as one line:
 
 ```text
-pass|fail|pre-existing|n/a|severe|not-severe  <what>  <command or source>  <quoted output for anything but pass and severe>
+pass|fail|pre-existing|n/a|severe|not-severe|caught|survived|not broken  <what>  <command or source>  <quoted output for anything but pass, severe and caught>
 ```
 
-**Done when every check CI runs has a result or an `n/a` with its reason, every named test has a severe or not-severe result, and `node scripts/revert-check.mjs status` prints `NONE`.**
+**Done when every check CI runs has a result or an `n/a` with its reason, every named test has a severe or not-severe result, every rule with a severe test is caught, survived or not broken, and `node scripts/revert-check.mjs status` prints `NONE`.**
 
 ### 4. Hypothesise
 
@@ -211,7 +212,7 @@ Turn what the review found into items by this table:
 | A `nit` | `nit` |
 | An open `blocker` conjecture | `question`, `blocking: true` |
 | A `pre-existing` failure, or a check with no result here or in CI | `question`, `blocking: true` |
-| A changed behaviour with no test, or only `not-severe` ones | `question`, `blocking: true` |
+| A changed behaviour with no test, only `not-severe` ones, or a break that `survived` | `question`, `blocking: true` |
 | An inferred intent that a finding depends on | `question`, `blocking: true` |
 | An open `fix` conjecture | `question`, `blocking: false` |
 | CI still running, or a lens that returned nothing twice | a line in `hold`, not an item |
@@ -316,6 +317,25 @@ What each pair of results means:
 | fail | fail (with `--all`) | `pre-existing` |
 | fail | pass (with `--all`) | `fail`: the change caused it |
 
+## The break check
+
+`scripts/revert-check.mjs break` makes one line of the change wrong for the length of one check. `restore` and `status` work the same as for a revert, and only one of the two can be in place at a time.
+
+```bash
+node scripts/revert-check.mjs break <file> --line <n>[-<m>] --with '<text>' [--base <ref>]   # "" deletes the lines
+# run the named tests here
+node scripts/revert-check.mjs restore
+```
+
+Delete the rule first: remove the guard, drop the cap, return the uncapped value. Then make the mistake someone could plausibly make there: move a limit by one, flip a condition, swallow an error. Make one break at a time. Break the code, never the test: the script refuses test files.
+
+| Named tests, with the break | Result |
+|---|---|
+| One fails on an assertion about this behaviour | `caught` |
+| They all pass | `survived`: quote the `BROKEN` lines next to the result |
+| They fail because the code no longer loads, compiles or parses | Neither. The break was invalid: restore, and make one that still runs. |
+| They all pass, but no caller could see a difference | Neither. Restore, and break something a caller would notice. |
+
 ## Needs
 
 - Node 18 or later and git, for the scripts.
@@ -329,14 +349,14 @@ What each pair of results means:
 | `node scripts/scope.mjs [--base REF \| --files PATH…] [--json]` | Pins the base, lists and classifies changed files, picks lenses, sizes the review, flags code changed with no test change | 0, 1 signals, 2 usage, 3 git error, 4 limitation |
 | `node scripts/peers.mjs status [--lens L…] \| record NAME installed\|skipped \| forget [NAME]` | Finds peer skills and remembers the user's install or skip answers | 0, 2 usage, 3 cannot write state, 4 limitation |
 | `node scripts/pr-review.mjs open PR \| report ITEMS [PICK] \| post ITEMS PICK [--send] \| close WORKTREE` | Checks out a pull request in a temporary worktree, works out the verdict, prints the report, posts it as one review with inline comments | 0, 2 usage or bad items, 3 runtime error, 4 limitation |
-| `node scripts/revert-check.mjs revert [--base REF] [--all \| --paths PATH…] \| restore \| status` | Takes the change out of the working tree for one check and puts every byte back | 0, 2 usage, 3 runtime error, 4 limitation |
+| `node scripts/revert-check.mjs revert [--base REF] [--all \| --paths PATH…] \| break PATH --line N[-M] --with TEXT [--base REF] \| restore \| status` | Takes the change out of the working tree, or breaks one line of it, for one check and puts every byte back | 0, 2 usage, 3 runtime error, 4 limitation |
 
 ## Sources
 
 - Karl Popper, *The Logic of Scientific Discovery* (1959): a claim is tested by trying to prove it false.
 - Deborah Mayo, *Error and the Growth of Experimental Knowledge* (1996): a check is evidence only if it would probably have failed were the claim false (severe testing). The revert check and the IF-TRUE and IF-FALSE rule come from here.
 - P. C. Wason, "On the failure to eliminate hypotheses in a conceptual task", *Quarterly Journal of Experimental Psychology* (1960): people test cases that fit their own guess.
-- R. A. DeMillo, R. J. Lipton and F. G. Sayward, "Hints on Test Data Selection: Help for the Practicing Programmer", *IEEE Computer* (1978): mutation testing, a test is worth what it catches when the code is wrong.
+- R. A. DeMillo, R. J. Lipton and F. G. Sayward, "Hints on Test Data Selection: Help for the Practicing Programmer", *IEEE Computer* (1978): mutation testing, a test is worth what it catches when the code is wrong. The break check comes from here.
 - C. Nemeth, K. Brown and J. Rogers, "Devil's advocate versus authentic dissent: stimulating quantity and quality", *European Journal of Social Psychology* (2001): real dissent beats a scripted role. The `adversary` lens comes from here.
 - D. J. Mitchell, J. E. Russo and N. Pennington, "Back to the future: Temporal perspective in the explanation of events", *Journal of Behavioral Decision Making* (1989), and Gary Klein, "Performing a Project Premortem", *Harvard Business Review* (2007): imagining a failure has already happened finds more of its causes.
 - B. Mellers, R. Hertwig and D. Kahneman, "Do frequency representations eliminate conjunction effects? An exercise in adversarial collaboration", *Psychological Science* (2001): agree what result settles a question before running it.
