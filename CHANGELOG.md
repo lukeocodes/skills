@@ -1,5 +1,19 @@
 # lukeocodes-skills
 
+## 0.8.0
+
+### Minor Changes
+
+- [#29](https://github.com/lukeocodes/skills/pull/29) [`914fa6e`](https://github.com/lukeocodes/skills/commit/914fa6eac62b470c7629443e4521aaad412c56bc) Thanks [@lukeocodes](https://github.com/lukeocodes)! - `adversarial-review` now checks that tests would notice wrong code. For each rule in the change it deletes the rule, runs the tests that are meant to cover it, and puts it back, then does the same with the rule's limit moved by one. If the tests all still pass, the rule counts as untested. Before, a test for new code counted as good evidence as long as it failed when the code was removed, which almost any test does.
+
+  `scripts/revert-check.mjs` has a new `break` command for this.
+
+- [#26](https://github.com/lukeocodes/skills/pull/26) [`2737a50`](https://github.com/lukeocodes/skills/commit/2737a50ed5570fee50c39bac3a2a7acc457430e9) Thanks [@lukeocodes](https://github.com/lukeocodes)! - `adversarial-review` has a short report and can review a GitHub pull request. It ends in one of seven verdicts (approve, approve with comments, needs info, three kinds of reject, or hold) in place of PASS, BLOCK and NEEDS-HUMAN, then one line per comment with a severity. Nits are only counted, and the full evidence is shown when asked for.
+
+  `scripts/pr-review.mjs` checks a pull request out in a temporary worktree, works out the verdict, and posts one review with inline comments and suggestions. You pick what goes up: everything, no nits, only blockers, chosen numbers, or just the verdict. Nothing is posted until you do.
+
+  The skill's scripts also accept the real path of the temp folder on macOS, which they used to refuse.
+
 ## 0.7.0
 
 ### Minor Changes
