@@ -43,7 +43,7 @@ Find where the change breaks the conventions this project documents (contributin
 
 Peers: `tdd`.
 
-For each behaviour the change adds or alters, find the test that would fail if that behaviour broke. Report each changed behaviour with no such test. Then attack the tests that do exist: would they still pass if the change were reverted, or if the code were wrong in the obvious way? A test that cannot fail is no evidence.
+For each behaviour the change adds or alters, find the test that would fail if that behaviour broke. Report each changed behaviour with no such test. Then attack the tests that do exist: would they still pass if the change were reverted, or if the code were wrong in the obvious way? Look for tests that pass for another reason than the one they are named after: an input that breaks two rules at once, an assertion on the type and not the value, a mock that returns the expected answer. A test that cannot fail is no evidence.
 
 ## design
 

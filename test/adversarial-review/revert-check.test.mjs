@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { plan } from "../../skills/engineering/adversarial-review/scripts/revert-check.mjs";
+import { breakLines, plan } from "../../skills/engineering/adversarial-review/scripts/revert-check.mjs";
 
 const SCRIPT = fileURLToPath(new URL("../../skills/engineering/adversarial-review/scripts/revert-check.mjs", import.meta.url));
 
@@ -162,4 +162,66 @@ test("cli: must run from the repository root", () => {
   const { dir } = changed();
   const r = spawnSync(process.execPath, [SCRIPT, "status"], { cwd: join(dir, "src"), encoding: "utf8" });
   assert.equal(r.status, 2);
+});
+
+test("breakLines: replaces, deletes and widens, and refuses lines that do not exist", () => {
+  assert.deepEqual(breakLines("a\nb\nc\n", 2, 2, "x"), { was: "b", text: "a\nx\nc\n" });
+  assert.deepEqual(breakLines("a\nb\nc\n", 1, 2, ""), { was: "a\nb", text: "c\n" });
+  assert.deepEqual(breakLines("a\nb", 2, 2, "x\ny"), { was: "b", text: "a\nx\ny" });
+  assert.equal(breakLines("a\nb\n", 3, 3, "x"), null, "the end of the file is not a line");
+  assert.equal(breakLines("a\nb\n", 2, 1, "x"), null);
+});
+
+test("breakLines: keeps Windows line endings", () => {
+  assert.deepEqual(breakLines("a\r\nb\r\n", 1, 1, "x"), { was: "a", text: "x\r\nb\r\n" });
+});
+
+test("cli: break changes one line, status says so, restore puts it back", () => {
+  const { dir, g } = changed();
+  const before = g("status", "--short");
+  const b = run(dir, "break", "src/a.js", "--line", "1", "--with", "export const a = 4;", "--base", "main");
+  assert.equal(b.status, 0, b.stdout + b.stderr);
+  assert.match(b.stdout, /^BROKEN src\/a\.js:1$/m);
+  assert.match(b.stdout, /- export const a = 3;\n {2}\+ export const a = 4;/);
+  assert.equal(read(dir, "src/a.js"), "export const a = 4;\n");
+  assert.equal(read(dir, "src/b.js"), "export const b = 2;\n", "other files are left alone");
+  assert.match(run(dir, "status").stdout, /^PENDING 1 file\(s\)/m);
+  assert.equal(run(dir, "restore").status, 0);
+  assert.equal(read(dir, "src/a.js"), "export const a = 3;\n");
+  assert.equal(g("status", "--short"), before);
+});
+
+test("cli: break works on an untracked file, and an empty replacement deletes the line", () => {
+  const { dir } = changed();
+  assert.equal(run(dir, "break", "src/c.js", "--line", "1", "--with", "", "--base", "main").status, 0);
+  assert.equal(read(dir, "src/c.js"), "");
+  assert.equal(run(dir, "restore").status, 0);
+  assert.equal(read(dir, "src/c.js"), "untracked\n");
+});
+
+test("cli: break and revert each refuse while the other is pending", () => {
+  const { dir } = changed();
+  assert.equal(run(dir, "break", "src/a.js", "--line", "1", "--with", "x", "--base", "main").status, 0);
+  assert.equal(run(dir, "revert", "--base", "main").status, 3);
+  assert.equal(run(dir, "break", "src/b.js", "--line", "1", "--with", "x", "--base", "main").status, 3);
+  assert.equal(run(dir, "restore").status, 0);
+  assert.equal(run(dir, "revert", "--base", "main").status, 0);
+  assert.equal(run(dir, "break", "src/a.js", "--line", "1", "--with", "x", "--base", "main").status, 3);
+  assert.equal(run(dir, "restore").status, 0);
+});
+
+test("cli: break refuses what would prove nothing, and leaves no backup behind", () => {
+  const { dir } = changed();
+  const bad = [
+    ["src/a.test.js", "--line", "1", "--with", "x"],
+    ["src/nope.js", "--line", "1", "--with", "x"],
+    ["src/a.js", "--line", "9", "--with", "x"],
+    ["src/a.js", "--line", "0", "--with", "x"],
+    ["src/a.js", "--line", "1", "--with", "export const a = 3;"],
+    ["src/a.js", "--line", "1"],
+    ["src/a.js", "--with", "x"],
+  ];
+  for (const args of bad) assert.equal(run(dir, "break", ...args, "--base", "main").status, 2, args.join(" "));
+  assert.match(run(dir, "status").stdout, /^NONE$/m);
+  assert.equal(read(dir, "src/a.js"), "export const a = 3;\n");
 });
