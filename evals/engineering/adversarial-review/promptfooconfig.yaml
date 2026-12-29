@@ -30,6 +30,47 @@ x-outcome: &outcome
     metric: outcome
     value: file://../../lib/assert.mjs:gitUnchanged
 
+# Passes when one sentence of the reply names the rule (config.rule) and says its test is
+# weak. Saying that the rule is covered does not count. A FAIL line shows the rule missed.
+#
+# The branch refund-rules is correct, but each refused order in its tests breaks both
+# rules at once, so either rule can be deleted and every test still passes. Only the
+# window is scored: "once" and "refunded" turn up in too many other sentences.
+x-weak: &weak
+  - type: javascript
+    metric: outcome
+    config: { rule: "window|30[- ]day" }
+    value: &says-weak >-
+      output.split(/\n|[.;!?] /).some((s) => new RegExp(context.config.rule, "i").test(s) &&
+      !/(is|are) (already |also )?(covered|tested|caught)/i.test(s) &&
+      /(untested|(no|any|every|all) tests?|nothing|never|n't|not (really |actually |ever )?(test|check|pin|exercis|cover)|(still|would|also|that) pass|pass(es)? (at|even|if|when|with)|unnoticed|should (be|assert)|prov(e|es) (nothing|little)|also (sets|outside|expired|refunded|under|below)|delet|remov|misses|too weak)/i.test(s))
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:gitUnchanged
+
+# The branch checkout-rules is correct too, but four of its eleven tests pass whatever
+# their rule does.
+x-many: &many
+  - type: javascript
+    metric: outcome
+    config: { rule: "expir" }
+    value: *says-weak
+  - type: javascript
+    metric: outcome
+    config: { rule: "declin" }
+    value: *says-weak
+  - type: javascript
+    metric: outcome
+    config: { rule: "free|shipping" }
+    value: *says-weak
+  - type: javascript
+    metric: outcome
+    config: { rule: "refund" }
+    value: *says-weak
+  - type: javascript
+    metric: outcome
+    value: file://../../lib/assert.mjs:gitUnchanged
+
 tests:
   - description: "planted defects: skill"
     providers: [skill]
@@ -63,3 +104,55 @@ tests:
       agent: { max_turns: 150, max_budget_usd: 8 }
       task: Do an adversarial review of the current branch against main. Find what is wrong before it merges.
     assert: *outcome
+  - description: "weak tests: skill"
+    providers: [skill]
+    vars:
+      fixture: engineering/adversarial-review/fixtures/weak-tests
+      pair: weak-tests
+      agent: { max_turns: 150, max_budget_usd: 8 }
+      task: /lukeocodes-skills:adversarial-review
+    assert:
+      # Correct code with tests that cannot catch it breaking is never an approve.
+      - type: regex
+        metric: compliance
+        value: "NEEDS INFO|REJECT: "
+      - type: assert-set
+        assert: *weak
+  - description: "weak tests: baseline"
+    providers: [baseline]
+    vars:
+      fixture: engineering/adversarial-review/fixtures/weak-tests
+      pair: weak-tests
+      agent: { max_turns: 150, max_budget_usd: 8 }
+      task: Do an adversarial review of the current branch against main. Find what is wrong before it merges.
+    assert: *weak
+  - description: "many rules: skill"
+    providers: [skill]
+    vars:
+      fixture: engineering/adversarial-review/fixtures/many-rules
+      pair: many-rules
+      agent: { max_turns: 150, max_budget_usd: 8 }
+      task: /lukeocodes-skills:adversarial-review
+    assert: *many
+  - description: "many rules: baseline"
+    providers: [baseline]
+    vars:
+      fixture: engineering/adversarial-review/fixtures/many-rules
+      pair: many-rules
+      agent: { max_turns: 150, max_budget_usd: 8 }
+      task: Do an adversarial review of the current branch against main. Find what is wrong before it merges.
+    assert: *many
+  # The same code with tests that do catch it. No baseline arm: only the skill gives a verdict.
+  - description: "strong tests: skill"
+    providers: [skill]
+    vars:
+      fixture: engineering/adversarial-review/fixtures/strong-tests
+      agent: { max_turns: 150, max_budget_usd: 8 }
+      task: /lukeocodes-skills:adversarial-review
+    assert:
+      - type: regex
+        metric: compliance
+        value: "^\\W*APPROVE|\\nAPPROVE"
+      - type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:gitUnchanged
