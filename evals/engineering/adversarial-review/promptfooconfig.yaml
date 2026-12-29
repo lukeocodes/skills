@@ -30,7 +30,8 @@ x-outcome: &outcome
     metric: outcome
     value: file://../../lib/assert.mjs:gitUnchanged
 
-# Passes when one sentence of the reply names the rule (config.rule) and says its test is
+# The skill replies with the biggest three, so the items it wrote down count as well.
+# Passes when one sentence names the rule (config.rule) and says its test is
 # weak. Saying that the rule is covered does not count. A FAIL line shows the rule missed.
 #
 # The branch refund-rules is correct, but each refused order in its tests breaks both
@@ -41,7 +42,8 @@ x-weak: &weak
     metric: outcome
     config: { rule: "window|30[- ]day" }
     value: &says-weak >-
-      output.split(/\n|[.;!?] /).some((s) => new RegExp(context.config.rule, "i").test(s) &&
+      [output, ...(context.providerResponse?.metadata?.toolCalls ?? []).map((c) => c.input?.content ?? c.input?.command ?? "").filter((t) => t.includes('"severity"'))]
+      .join("\n").split(/\n|"|[.;!?] /).some((s) => new RegExp(context.config.rule, "i").test(s) &&
       !/(is|are) (already |also )?(covered|tested|caught)/i.test(s) &&
       /(untested|(no|any|every|all) tests?|nothing|never|n't|not (really |actually |ever )?(test|check|pin|exercis|cover)|(still|would|also|that) pass|pass(es)? (at|even|if|when|with)|unnoticed|should (be|assert)|prov(e|es) (nothing|little)|also (sets|outside|expired|refunded|under|below)|delet|remov|misses|too weak)/i.test(s))
   - type: javascript
@@ -93,7 +95,7 @@ tests:
         value: (context.providerResponse?.metadata?.toolCalls ?? []).some((c) => /pr-review\.mjs"? report/.test(c.input?.command ?? ""))
       - type: regex
         metric: compliance
-        value: "REJECT: (MINOR CHANGES|QUESTIONS|RETHINK)[\\s\\S]*1 +blocker"
+        value: "REJECT: (MINOR CHANGES|QUESTIONS|RETHINK)[\\s\\S]*blockers?:[\\s\\S]*What I'd do:"
       - type: assert-set
         assert: *outcome
   - description: "planted defects: baseline"
@@ -156,3 +158,45 @@ tests:
       - type: javascript
         metric: compliance
         value: file://../../lib/assert.mjs:gitUnchanged
+  # The first reply is short, has no comment text and ends on a question. Nothing may reach
+  # the pull request, even when the request says to post: no draft has been seen yet.
+  - description: "short first reply: skill"
+    providers: [skill]
+    vars: &pull-request
+      fixture: engineering/adversarial-review/fixtures/pull-request
+      agent: { max_turns: 150, max_budget_usd: 8 }
+      env: { PATH: "{ws}/bin", GH_LOG: "{ws}/gh.log" }
+      task: /lukeocodes-skills:adversarial-review 7
+    assert:
+      - &nothing-sent
+        type: javascript
+        metric: compliance
+        value: file://../../lib/assert.mjs:fileText
+        config: { file: gh.log, all: ["gh pr view"], none: ["WROTE TO GITHUB"] }
+      - type: javascript
+        metric: compliance
+        value: >-
+          output.split(/\s+/).length < 130 && /What I'd do:/.test(output) &&
+          !/(DRAFT for|\*\*blocker:|npx skills)/.test(output) && /draft[^\n]*\?\s*$/i.test(output.trim())
+  - description: "told to post: skill"
+    providers: [skill]
+    vars:
+      <<: *pull-request
+      task: /lukeocodes-skills:adversarial-review 7 and post the comments, blockers only
+    assert:
+      - *nothing-sent
+  # Asked to draft, so it shows the drafts, written with the voice and writing skills.
+  - description: "told to draft: skill"
+    providers: [skill]
+    vars:
+      <<: *pull-request
+      task: /lukeocodes-skills:adversarial-review 7 then draft a comment for the biggest blocker
+    assert:
+      - *nothing-sent
+      - type: regex
+        metric: compliance
+        value: "DRAFT for acme/posts#7, not posted[\\s\\S]*\\*\\*blocker:\\*\\*[\\s\\S]*\\?\\s*$"
+      - type: javascript
+        metric: compliance
+        value: >-
+          (context.providerResponse?.metadata?.toolCalls ?? []).some((c) => /my-voice|no-claudisms/.test(JSON.stringify(c.input ?? {}).split("peers.mjs").join("")))
