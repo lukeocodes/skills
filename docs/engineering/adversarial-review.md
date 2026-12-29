@@ -1,6 +1,6 @@
 ## What it does
 
-Reviews a change by trying to break it, then keeps only the findings it can prove. It works on any artifact: code, tests, infra, config, prompts, docs or a blog post. It works out what "correct" means from the PR, the issue, the surrounding code and the project's conventions, imagines the worst way the change could fail, sends fresh reviewers to attack it, and ends on one verdict and a short list of comments.
+Reviews a change by trying to break it, then keeps only the findings it can prove. It works on any artifact: code, tests, infra, config, prompts, docs or a blog post. It works out what "correct" means from the PR, the issue, the surrounding code and the project's conventions, imagines the worst way the change could fail, sends fresh reviewers to attack it, and ends on one verdict and the few problems that matter most. The rest is there when you ask.
 
 A check counts only if it could have failed. A test that still passes with the change taken out, or with one line of it broken, is no evidence for it, and a finding blocks only once a proof that could have gone the other way goes against it.
 
@@ -24,41 +24,52 @@ The **gates** are fixed. What "wrong" looks like is written down before the atta
 
 ## The report
 
-You get one verdict, one sentence on why, and one line per comment:
+You get one verdict, the biggest problems with what the reviewer would do about each, and one question:
 
 ```text
 REJECT: MINOR CHANGES   PR #123
-Any signed-in user can open a private post.
+Any signed-in user can now read private posts.
 
-1  blocker    `user.id > 0` lets everyone in  (access.mjs:5)
-2  fix        The stranger test was removed  (access.test.mjs:9)
-+ 2 nits
+2 blockers:
+1  Strangers can open private posts  (access.mjs:5)
+   What I'd do: Drop the `user.id > 0` clause.
+2  Stranger test was removed  (access.test.mjs:8)
+   What I'd do: Put it back.
 
-Post: all | fix | blocker | 1,3 | none?
-Or say: nits | evidence
+Also: 3 fixes, 4 nits
+
+Want me to draft a comment for 1 and 2?
 ```
+
+It opens with one kind of problem, the most serious there is, and shows three at most. Everything else is a count. Ask for what you want next, in your own words: "why does 1 matter?", "show me the fixes", "everything", "prove it".
 
 | Verdict | Means | On GitHub |
 |---|---|---|
 | APPROVE | Nothing to say | Approve |
-| APPROVE WITH COMMENTS | Only comments that don't stop the merge | Approve |
+| APPROVE WITH COMMENTS | Only things that don't stop the merge | Approve |
 | NEEDS INFO | An answer could change the verdict | Comment |
 | REJECT: MINOR CHANGES | Something must change, and the fix is clear | Request changes |
 | REJECT: QUESTIONS | Something must change, and the fix depends on an answer | Request changes |
 | REJECT: RETHINK | The approach is wrong, or the change should be split up or dropped | Request changes |
 | HOLD | Nothing wrong found, but some evidence is still to come | Nothing |
 
-A script works the verdict out from the comments, so the same findings always give the same verdict.
+A script works the verdict out from what was found, so the same findings always give the same verdict.
 
 ## Conjectures and proof
 
-The skill's leading word is **conjecture**: every finding is one until something proves it. A proven finding becomes a comment with a severity: `blocker` stops the merge, `fix` should change but can merge, and `nit` is taste. A finding nobody could prove or disprove becomes a `question`, marked `question!` when the answer could change the verdict. A disproved finding is dropped. Say "evidence" to see the proof for each one, what was dropped, and every attack that held.
+The skill's leading word is **conjecture**: every finding is one until something proves it. A proven finding gets a severity: `blocker` stops the merge, `fix` should change but can merge, and `nit` is taste. A finding nobody could prove or disprove becomes a `question`, listed as one that could block when the answer could change the verdict. A disproved finding is dropped. Say "evidence" to see the proof for each one, what was dropped, and every attack that held.
 
 ## Posting to a pull request
 
 Give it a pull request (`/adversarial-review 123`) and it reviews that code in a temporary folder, leaving your checkout alone. It asks before running code from a fork.
 
-Nothing is posted until you pick what goes up: `all`, `fix` (everything but nits), `blocker` (only what stops the merge), some numbers, or `none` (the verdict with no inline comments). Your pick filters the comments and never changes the verdict. It goes up as one review under your name, with each comment on its line and one-click suggestions for small fixes. A comment on a line the diff doesn't show goes in the review's text.
+Three things happen in order, and each one waits for you:
+
+1. **You pick** what is worth a comment. Nothing is written until you do.
+2. **It drafts** those comments, in your voice if you have `my-voice` or another voice or writing skill installed, and shows you every word and suggestion, and whether it would go up as an approval, a comment or a request for changes.
+3. **You say send.** Asking for a review, a draft, or even "review and post" is not that.
+
+You can reword a draft, drop one, or ask for a plain comment instead of a request for changes. After any change you see the drafts again. The review goes up under your name, with each comment on its line and one-click suggestions for small fixes. A comment on a line the diff doesn't show goes in the review's text. [ADR 0011](../decisions/0011-post-only-drafts-the-user-approved.md) records why it works this way.
 
 ## Lenses and peers
 
@@ -72,10 +83,16 @@ The skill copies no rules from its peers. After the report, it asks once about a
 The seven verdicts replaced them. PASS is now one of the two approves, BLOCK is one of the three rejects, and NEEDS-HUMAN is NEEDS INFO or HOLD.
 
 **Why did it say NEEDS INFO when nothing failed?**
-Some evidence was missing: a check could not run here or in CI, a changed behaviour had no test or only tests that still pass when the code is removed or broken, or a possible blocker stayed unproven. Each one is a `question!` in the list. If CI is still running, the verdict is HOLD instead.
+Some evidence was missing: a check could not run here or in CI, a changed behaviour had no test or only tests that still pass when the code is removed or broken, or a possible blocker stayed unproven. Each one is listed as a question that could block. If CI is still running, the verdict is HOLD instead.
 
 **A check failed. Why NEEDS INFO and not a reject?**
 The same check failed on the base too, so the change did not cause it.
+
+**I said yes and it showed me another preview. Why?**
+Something changed after the first one, such as a comment's wording or the level. A yes only covers the preview you read.
+
+**It said "4 blockers, the biggest 3 first". Where is the other one?**
+Ask for the rest of the blockers, or for everything. Nothing is dropped, only held back so the first reply is short.
 
 **Why did my approve go up as a comment?**
 GitHub does not let you approve or reject your own pull request, and the skill sends a plain comment on one that is already merged or closed.
@@ -94,7 +111,9 @@ Yes. Pass the files, and the prose lens runs the writing skills' checkers, tests
 
 ## It's working if
 
-- You can read the report in under a minute.
+- You can read the first reply in a few seconds, and it ends in one question.
+- No comment text appears until you ask for a draft, and nothing is on the pull request until you say send.
+- You read every comment and suggestion in your session before it shows up on the pull request.
 - Ask for the evidence, and every blocker has a command or test next to it, with its output quoted.
 - In the evidence, each named test shows `severe`, or says it passes without the change. Each behaviour with a `severe` test also shows `caught` or `survived`.
 - The evidence behind an approve lists the attacks that held, and what ruled each one out.

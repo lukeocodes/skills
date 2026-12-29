@@ -42,6 +42,8 @@ export const PEERS = [
   { name: "diataxis", source: LUKE, lens: "prose", file: "scripts/check-mode.mjs" },
   { name: "seo", source: LUKE, lens: "prose", file: "scripts/seo-check.mjs" },
   { name: "aeo", source: LUKE, lens: "prose", file: "scripts/aeo-check.mjs" },
+  // Not a review lens: step 8 asks for it when the user wants a comment drafted.
+  { name: "my-voice", source: LUKE, lens: "voice", file: "scripts/locate.mjs" },
 ];
 
 export function statePath(env = process.env) {

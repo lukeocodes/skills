@@ -1,6 +1,6 @@
 ---
 name: adversarial-review
-description: Attack a change, or any artifact, until only proven findings are left. Code, infra, config, prompts and prose. Free reasoning picks where to attack; fixed gates decide what counts. Ends in one verdict (approve, approve with comments, needs info, reject or hold) and a short list of comments by severity, ready to post inline on a GitHub pull request.
+description: Attack a change, or any artifact, until only proven findings are left. Code, infra, config, prompts and prose. Free reasoning picks where to attack; fixed gates decide what counts. Ends in one verdict (approve, approve with comments, needs info, reject or hold) and the biggest problems, which the user can explore. Drafts pull request comments when asked, and posts only drafts the user has seen and said to send.
 disable-model-invocation: true
 ---
 
@@ -176,7 +176,7 @@ You run each `PROOF` yourself, one at a time, so proofs never fight over the wor
 
 ### 7. Report
 
-The reviewer reads this in under a minute. They want the verdict and the comments. The proof is kept for when they ask.
+The user reads this in seconds. They want the verdict, what matters most and what you would do about it. Everything else is there when they ask.
 
 First write two files in a temporary folder, outside the repository.
 
@@ -193,8 +193,8 @@ First write two files in a temporary folder, outside the repository.
     "severity": "blocker", "remedy": "clear",
     "path": "src/access.mjs", "line": 5,
     "title": "<what is wrong, in under 10 words>",
-    "body": "<the comment to post>",
-    "suggestion": "<the replacement for exactly those lines>"
+    "why": "<what goes wrong, and when, in one or two plain sentences>",
+    "advice": "<what you would do about it, in one short sentence>"
   }]
 }
 ```
@@ -219,7 +219,7 @@ Turn what the review found into items by this table:
 
 One cause is one item, even when several rows match it. Every `blocker` has a `remedy`: `clear` when you can say what to change, `answer` when the right fix depends on something only the author knows, `rethink` when the approach is wrong, the change should be split up, or it is not needed.
 
-Write each `body` as a reviewer talking to the author: what goes wrong, when, and what to do about it, in one to three plain sentences. Leave out lens names, hypothesis numbers and how the review was run. A question ends in a question mark and asks for one thing. `line` is the line number in the new file. For a removed line, use its old number and `"side": "LEFT"`. Add `startLine` for a range. Add a `suggestion` only when it is the whole fix and you have checked that it works.
+Put the worst item of each severity first, because the report opens with the first three. Write for the user, not the author: no comments are drafted yet. Leave out lens names, hypothesis numbers and how the review was run. `line` is the line number in the new file. For a removed line, use its old number and `"side": "LEFT"`. Add `startLine` for a range.
 
 Then print the report:
 
@@ -227,7 +227,7 @@ Then print the report:
 node scripts/pr-review.mjs report <items.json>
 ```
 
-It prints one line per item and only counts the nits. `--level all` lists them too.
+It shows the biggest kind of problem only, three at most, and counts the rest.
 
 The script works out the verdict from the items. Never pick it yourself or edit an item to change it:
 
@@ -241,47 +241,74 @@ The script works out the verdict from the items. Never pick it yourself or edit 
 | **REJECT: RETHINK** | A blocker that line edits cannot fix | Request changes |
 | **HOLD** | Nothing wrong found, but some evidence is still to come | Nothing. Review again when it is in. |
 
-Reply with the script's output, copied exactly into a code block, and under it these lines and nothing else. No recap, no notes on how the review went:
+Reply with the script's output, copied exactly into a code block, and one question under it. Nothing else: no recap, no notes on how the review went, no list of options, no comment text.
 
-```text
-Post: all | fix | blocker | 1,3 | none?     (pull request with a verdict other than HOLD)
-Or say: nits | evidence
-```
+| The review found | Ask |
+|---|---|
+| Blockers, in a pull request | "Want me to draft a comment for 1?", naming the numbers shown |
+| Only smaller things, in a pull request | "Want to go through the fixes, or shall I draft an approval?", in words that fit the counts |
+| Nothing, in a pull request | "Want me to draft an approval?" |
+| Anything, with no pull request | "Want me to fix 1?", or "Want to go through them?" when nothing is big |
+| `HOLD` | Nothing. Say what it waits on. |
 
-When there is no `Post` question, the only line under it is `Say: nits | evidence`. Anything that could not run belongs in `evidence.md`, and in the items when the table says so, never in the reply.
-
-If the user named a level when they started the review ("blockers only", `--level fix`), add `--level <level>` to the report and leave out the `Post` question: ask only whether to post those.
+Anything that could not run belongs in `evidence.md`, and in the items when the table says so, never in the reply.
 
 **Done when the report is sent, `git status --short` matches step 1, and `node scripts/revert-check.mjs status` prints `NONE`.**
 
-### 8. Post
+### 8. Explore, draft, send
 
-Only for a pull request, and only after the user picks. A review is public and goes out under their name.
+From here the user leads. Answer what they asked and stop. Keep each reply about as short as the report.
+
+**Explore.** Show only what they ask for:
+
+| They ask for | Run or read |
+|---|---|
+| One item, or why it matters | `report <items.json> --show 1` |
+| The fixes, the questions, the nits, the rest of the blockers | `report <items.json> --show fix` (or `question`, `nit`, `blocker`) |
+| Everything | `report <items.json> --show all` |
+| Proof, or how hard you looked | The matching part of `evidence.md`, not the whole file |
+
+If they disagree with an item, check it again. If they are right, take it out of `items.json` and run `report` again.
+
+**Draft.** Only the items they pick, and only when they ask or say yes to your question.
+
+1. Before you write a word of a draft, run `node scripts/peers.mjs status --lens voice prose` and load what it finds: `my-voice`, with its register for public pull request comments, then `no-claudisms` and `elements-of-style`. A comment goes out under the user's name, so it has to sound like them, however short it is. Use any other voice or writing skill in your skill list the same way. Run the checks they ship on the drafts. Ignore the `ASK` line here. With none of them, write plainly.
+2. Add a `body` to each picked item: a reviewer talking to the author, saying what goes wrong, when, and what to do, in one to three sentences. A question asks for one thing. Add a `suggestion`, the replacement for exactly those lines, only when it is the whole fix and you have checked that it works.
+3. Add to `items.json` a `message`, the review's own text in one sentence, and `writtenWith`, the names of the skills from 1 that you loaded and used (`[]` when there are none). `post` refuses drafts without it.
+4. Show the drafts:
 
 ```bash
-node scripts/pr-review.mjs post <items.json> --level all|fix|blocker|none          # shows what would be sent
-node scripts/pr-review.mjs post <items.json> --level all|fix|blocker|none --send   # sends it
+node scripts/pr-review.mjs post <items.json> [--only 1,3] [--as comment]
 ```
 
-`--level fix` is fixes, questions and blockers. `--level blocker` is only what stops the merge, and `critical` means the same. `--only 1,3` takes numbers from the report. `--level none` sends the verdict with no inline comments. The pick chooses comments and never changes the verdict. If the user rewords or drops an item, edit `items.json` and run `report` again.
-
-Run it without `--send` first and read the output:
+Copy the output exactly into a code block, without the `CODE` line, using a fence longer than any backticks in it. Under it ask one question: "Send it, or change something?" `--as comment` sends a plain comment instead of an approval or a request for changes. Offer it when they seem unsure about blocking the author.
 
 | Output | Do |
 |---|---|
-| `BODY <n>` | That item is not on a line in the diff, so it goes in the review's text. If the line number was wrong, fix it. |
-| `NOTE` | GitHub will not take the verdict as it is (your own pull request, or one already merged). Tell the user it goes as a comment. |
+| A draft is in the review's text instead of on its line | The diff does not show that line. If the number was wrong, fix it and run it again. |
 | `ERROR the pull request moved` | New commits arrived. Nothing can be posted. Offer to review again. |
 
-Then send it, and reply with the `POSTED` link.
+**Send.** Only when the user has seen these drafts and then told you to send them:
+
+```bash
+node scripts/pr-review.mjs post <items.json> <the same options> --send <CODE>
+```
+
+- Being asked to review, to draft, or to "review and post" is not being told to send. They have not read the drafts yet.
+- "Looks good" about one draft covers that draft only. If it is not clear, ask.
+- After any change, show the drafts again and wait again. Never fetch a new code and send it in one go.
+- When nobody is there to answer, such as a scheduled run, stop at the report.
+- Send only with this script. Never use `gh pr comment`, `gh pr review`, `gh api` or a browser to put anything from the review on the pull request.
+
+Reply with the `POSTED` link.
 
 When the user has finished with the review, posted or not, run `node scripts/pr-review.mjs close <WORKTREE>` from their clone.
 
-**Done when the review is posted or the user said no, and the worktree is closed.**
+**Done when the user has what they wanted, nothing they did not approve was sent, and the worktree is closed.**
 
 ### 9. Missing peers
 
-If `peers.mjs status` printed `ASK <names>`, ask the user **once**, after step 8, in one question that lists every name with its `INSTALL` line, whether to install them or skip. Record each answer with `node scripts/peers.mjs record <name> installed|skipped`. Install only what the user says yes to. A skipped peer is never offered again; `node scripts/peers.mjs forget <name>` resets it if the user asks.
+If `peers.mjs status` printed `ASK <names>`, ask the user **once**, when they are finished with step 8 and never under the report, in one question that lists every name with its `INSTALL` line, whether to install them or skip. Record each answer with `node scripts/peers.mjs record <name> installed|skipped`. Install only what the user says yes to. A skipped peer is never offered again; `node scripts/peers.mjs forget <name>` resets it if the user asks.
 
 **Done when every peer in the ASK line is recorded, or there was no ASK line.**
 
@@ -348,7 +375,7 @@ Delete the rule first: remove the guard, drop the cap, return the uncapped value
 |---|---|---|
 | `node scripts/scope.mjs [--base REF \| --files PATH…] [--json]` | Pins the base, lists and classifies changed files, picks lenses, sizes the review, flags code changed with no test change | 0, 1 signals, 2 usage, 3 git error, 4 limitation |
 | `node scripts/peers.mjs status [--lens L…] \| record NAME installed\|skipped \| forget [NAME]` | Finds peer skills and remembers the user's install or skip answers | 0, 2 usage, 3 cannot write state, 4 limitation |
-| `node scripts/pr-review.mjs open PR \| report ITEMS [PICK] \| post ITEMS PICK [--send] \| close WORKTREE` | Checks out a pull request in a temporary worktree, works out the verdict, prints the report, posts it as one review with inline comments | 0, 2 usage or bad items, 3 runtime error, 4 limitation |
+| `node scripts/pr-review.mjs open PR \| report ITEMS [--show WHAT] \| post ITEMS [--only N,N] [--as comment] [--send CODE] \| close WORKTREE` | Checks out a pull request in a temporary worktree, works out the verdict, prints a short report the user can open up, shows drafts word for word, and posts the approved ones as one review | 0, 2 usage or bad items, 3 runtime error, 4 limitation |
 | `node scripts/revert-check.mjs revert [--base REF] [--all \| --paths PATH…] \| break PATH --line N[-M] --with TEXT [--base REF] \| restore \| status` | Takes the change out of the working tree, or breaks one line of it, for one check and puts every byte back | 0, 2 usage, 3 runtime error, 4 limitation |
 
 ## Sources

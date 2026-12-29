@@ -4,7 +4,7 @@ Skills for daily code work. Each one does one job and ships the script that does
 
 ## User-invoked
 
-- **[adversarial-review](./adversarial-review/SKILL.md)**: Try to break a change, or any artifact, and keep only the findings that are proven, then get one verdict and comments ready to post on the pull request.
+- **[adversarial-review](./adversarial-review/SKILL.md)**: Try to break a change, or any artifact, and keep only the findings that are proven, then get one verdict, the problems that matter most, and pull request comments drafted when you ask.
 
 ## Model-invoked
 
