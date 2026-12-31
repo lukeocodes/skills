@@ -1,5 +1,13 @@
 # lukeocodes-skills
 
+## 0.9.1
+
+### Patch Changes
+
+- [#32](https://github.com/lukeocodes/skills/pull/32) [`6177585`](https://github.com/lukeocodes/skills/commit/61775858aae8bb514201ad02143d6739814c1fa4) Thanks [@lukeocodes](https://github.com/lukeocodes)! - `adversarial-review` says plainly, in every step, what the job is: a review before merge that lists defects for the author to fix. Hypotheses, findings, proofs and drafted comments name the missing check and the fix, never a working exploit. Refuters now get their own brief.
+
+  When the model's safeguards stop a lens or a refuter, the skill does not retry or reword the request. It says what did not run. It will not approve without a stopped lens, and a finding whose refuter was stopped becomes a question.
+
 ## 0.9.0
 
 ### Minor Changes
