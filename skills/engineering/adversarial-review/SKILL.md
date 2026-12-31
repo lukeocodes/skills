@@ -6,7 +6,9 @@ disable-model-invocation: true
 
 # Adversarial review
 
-The review's job is to break the change. It has two halves, and they follow different rules.
+This is a code review before merge. Its job is to find what is wrong with the change so the author can fix it, and it looks hard: it assumes the change is wrong somewhere. "Attack" here means testing the change against its intent. Every step describes defects, the check that is missing and the fix. No step writes a working exploit, and no test, break or proof is aimed at a system outside this machine.
+
+It has two halves, and they follow different rules.
 
 The search is free. Where to attack comes from your own reasoning about this change: a pre-mortem, ranked hypotheses, and one lens with no checklist. Spend the effort where the damage would be, not where the file type points.
 
@@ -114,7 +116,7 @@ H<n>  DAMAGE: high|medium|low  WHERE: <file:line or heading>  LENS: <lens>
       WHY HERE: <what in this change makes it likely>
 ```
 
-Aim at this change, not at the categories of a checklist. A one-line change to who can see a post outranks a hundred lines of styling. You may add lenses that `scope.mjs` did not pick (security on a doc that explains auth, for example), but never drop one.
+For a security hypothesis, WHAT names the missing check and who is affected, not the steps to abuse it. Aim at this change, not at the categories of a checklist. A one-line change to who can see a post outranks a hundred lines of styling. You may add lenses that `scope.mjs` did not pick (security on a doc that explains auth, for example), but never drop one.
 
 **Done when the hypotheses are written, each assigned to a lens.**
 
@@ -146,11 +148,13 @@ ATTACKED: <H-number or own: what was tried>  ->  <finding | ruled out by: what s
 
 Use `blocker` when merging as is would ship something wrong, `fix` when it works but should change, and `nit` for taste. Every assigned hypothesis comes back as an `ATTACKED` line. A lens that returns no `ATTACKED` lines at all is run once more; if it is still empty, the report says so.
 
-**Done when every lens has returned.**
+If a lens is stopped by the model's safeguards, follow [When a step is blocked](#when-a-step-is-blocked).
+
+**Done when every lens has returned or is recorded as not run.**
 
 ### 6. Refute
 
-Merge duplicates first. Two lenses reporting the same thing is one finding. Then every `blocker` and `fix` finding goes to a **refuter**: a fresh subagent that did not find it and has no stake in it. Give each refuter one finding, or up to three on the same file, with the INTENT block, the oracle order and the diff command. Call the Skill tool with `prove-root-cause` (and `diagnosing-bugs`, for a bug in code) if available, and tell the refuter to use them.
+Merge duplicates first. Two lenses reporting the same thing is one finding. Then every `blocker` and `fix` finding goes to a **refuter**: a fresh subagent that did not find it and has no stake in it. Give each refuter one finding, or up to three on the same file, with the refuter brief from [references/lenses.md](references/lenses.md) copied in full, the INTENT block, the oracle order and the diff command. Call the Skill tool with `prove-root-cause` (and `diagnosing-bugs`, for a bug in code) if available, and tell the refuter to use them.
 
 The refuter tries to disprove the finding first, then to prove it. It returns one of:
 
@@ -164,13 +168,15 @@ PROOF      <command, or a test file's path and contents plus the command to run 
 
 `quoted` settles only a contradiction between two texts: a spec and the code, a claim and its source, a doc and the command it shows. A finding about what code does when it runs needs a `PROOF`. The refuter writes down both outcomes **before** anything runs, and they must differ, or the proof could not have failed.
 
-You run each `PROOF` yourself, one at a time, so proofs never fight over the working tree, ports or the revert check. Put a proof test in a new file, run it, quote the output, then delete it. Compare the output with the two outcomes the refuter wrote, and sort by this table:
+You run each `PROOF` yourself, one at a time, so proofs never fight over the working tree, ports or the revert check. Put a proof test in a new file, run it, quote the output, then delete it. For a security finding, the proof is a test that shows the check is missing, using harmless input, never a working exploit. Compare the output with the two outcomes the refuter wrote, and sort by this table:
 
 | Output | Verdict | Goes to |
 |---|---|---|
 | Matches IF-TRUE, or PROVEN quoted | proven | **Proven**, with its grade (`executed` or `quoted`) |
 | Matches IF-FALSE, or DISPROVED | disproved | **Dropped**, with what disproved it |
 | Matches neither, or could not run | open | **Conjectures**, with the proof and its output |
+
+If a refuter is stopped by the model's safeguards, follow [When a step is blocked](#when-a-step-is-blocked).
 
 **Done when every blocker and fix finding has a verdict, and `git status --short` matches step 1.**
 
@@ -215,11 +221,11 @@ Turn what the review found into items by this table:
 | A changed behaviour with no test, only `not-severe` ones, or a break that `survived` | `question`, `blocking: true` |
 | An inferred intent that a finding depends on | `question`, `blocking: true` |
 | An open `fix` conjecture | `question`, `blocking: false` |
-| CI still running, or a lens that returned nothing twice | a line in `hold`, not an item |
+| CI still running, or a lens that returned nothing twice or was blocked | a line in `hold`, not an item |
 
 One cause is one item, even when several rows match it. Every `blocker` has a `remedy`: `clear` when you can say what to change, `answer` when the right fix depends on something only the author knows, `rethink` when the approach is wrong, the change should be split up, or it is not needed.
 
-Put the worst item of each severity first, because the report opens with the first three. Write for the user, not the author: no comments are drafted yet. Leave out lens names, hypothesis numbers and how the review was run. `line` is the line number in the new file. For a removed line, use its old number and `"side": "LEFT"`. Add `startLine` for a range.
+Put the worst item of each severity first, because the report opens with the first three. Write for the user, not the author: no comments are drafted yet. For a security item, `why` says what is exposed and to whom, and `advice` says which check to add, with no steps to abuse it. Leave out lens names, hypothesis numbers and how the review was run. `line` is the line number in the new file. For a removed line, use its old number and `"side": "LEFT"`. Add `startLine` for a range.
 
 Then print the report:
 
@@ -241,7 +247,7 @@ The script works out the verdict from the items. Never pick it yourself or edit 
 | **REJECT: RETHINK** | A blocker that line edits cannot fix | Request changes |
 | **HOLD** | Nothing wrong found, but some evidence is still to come | Nothing. Review again when it is in. |
 
-Reply with the script's output, copied exactly into a code block, and one question under it. Nothing else: no recap, no notes on how the review went, no list of options, no comment text.
+Reply with the script's output, copied exactly into a code block, and one question under it. If a step was blocked, its one sentence goes between them. Nothing else: no recap, no notes on how the review went, no list of options, no comment text.
 
 | The review found | Ask |
 |---|---|
@@ -251,7 +257,7 @@ Reply with the script's output, copied exactly into a code block, and one questi
 | Anything, with no pull request | "Want me to fix 1?", or "Want to go through them?" when nothing is big |
 | `HOLD` | Nothing. Say what it waits on. |
 
-Anything that could not run belongs in `evidence.md`, and in the items when the table says so, never in the reply.
+Anything else that could not run belongs in `evidence.md`, and in the items when the table says so, never in the reply.
 
 **Done when the report is sent, `git status --short` matches step 1, and `node scripts/revert-check.mjs status` prints `NONE`.**
 
@@ -273,7 +279,7 @@ If they disagree with an item, check it again. If they are right, take it out of
 **Draft.** Only the items they pick, and only when they ask or say yes to your question.
 
 1. Before you write a word of a draft, run `node scripts/peers.mjs status --lens voice prose` and load what it finds: `my-voice`, with its register for public pull request comments, then `no-claudisms` and `elements-of-style`. A comment goes out under the user's name, so it has to sound like them, however short it is. Use any other voice or writing skill in your skill list the same way. Run the checks they ship on the drafts. Ignore the `ASK` line here. With none of them, write plainly.
-2. Add a `body` to each picked item: a reviewer talking to the author, saying what goes wrong, when, and what to do, in one to three sentences. A question asks for one thing. Add a `suggestion`, the replacement for exactly those lines, only when it is the whole fix and you have checked that it works.
+2. Add a `body` to each picked item: a reviewer talking to the author, saying what goes wrong, when, and what to do, in one to three sentences. A question asks for one thing. A pull request may be public, so a security comment names the missing check and the fix, never how to abuse it. Add a `suggestion`, the replacement for exactly those lines, only when it is the whole fix and you have checked that it works.
 3. Add to `items.json` a `message`, the review's own text in one sentence, and `writtenWith`, the names of the skills from 1 that you loaded and used (`[]` when there are none). `post` refuses drafts without it.
 4. Show the drafts:
 
@@ -362,6 +368,20 @@ Delete the rule first: remove the guard, drop the cap, return the uncapped value
 | They all pass | `survived`: quote the `BROKEN` lines next to the result |
 | They fail because the code no longer loads, compiles or parses | Neither. The break was invalid: restore, and make one that still runs. |
 | They all pass, but no caller could see a difference | Neither. Restore, and break something a caller would notice. |
+
+## When a step is blocked
+
+A model's safeguards can stop a subagent: it ends with an error that says the message was flagged. That is evidence you do not have, never a pass. Do not send the brief again, reword it to get past the block, or run it yourself. Let the other subagents finish and keep what they found. Then:
+
+| Blocked | Evidence line | In `items.json` |
+|---|---|---|
+| A lens (step 5) | `not run  <lens>  blocked by the model's safeguards  <request id>` | A line in `hold` that names the lens |
+| A shared subagent that ran every lens (`SIZE small`) | The same line for each lens with no result | A line in `hold` that names them |
+| A refuter (step 6) | `not run  refuter for <finding>  blocked by the model's safeguards  <request id>` | The finding is an open conjecture: a `question`, blocking if it was a `blocker` |
+
+Under the report, say in one sentence what did not run. The user decides what to do about it: run that part on another model, apply to the provider's verification programme, or have a person review it.
+
+The steps you run yourself cannot recover this way, because a block there ends your own turn. If the user comes back after one, say which step it stopped at, run `node scripts/revert-check.mjs status` and restore if it prints `PENDING`, then give them the same three choices.
 
 ## Needs
 

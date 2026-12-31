@@ -103,6 +103,9 @@ It broke a line of that behaviour and every test still passed. Ask for the evide
 **My files changed for a moment during the review. Is that normal?**
 Yes. To see whether a test can fail, the review takes the change out of the working tree, or breaks one line of it, for one check and then puts every byte back. A running dev server or watcher will see it. If anything ever looks left behind, `node scripts/revert-check.mjs status` says whether a change is still in place, and `restore` puts it back.
 
+**A reviewer was stopped by the model's safeguards. What now?**
+Some models refuse security work they cannot tell apart from an attack, and a real review can set that off. The skill does not retry or reword the request. It keeps what the other reviewers found, tells you what did not run, and will not approve without a lens that was stopped. A finding whose check was stopped comes back as a question. If the main session is stopped, the review ends there, and any change it had taken out for a check can be put back with `restore`. You can run that part on another model, ask your admin to apply to your model provider's verification programme, or have a person review that part.
+
 **It asked me to install skills. Will it keep asking?**
 No. Your answer for each skill is saved, and a skipped skill is never offered again. Ask the agent to forget the answer if you change your mind.
 
