@@ -1,12 +1,14 @@
-# Lens briefs
+# Lens and refuter briefs
 
-Each lens gets the shared stance and its own brief, both copied in full. A brief says where to look first. The peers on a lens own the rules, and the brief never restates them.
+The [refuter](#refuter) gets its own brief alone. Each lens gets the shared stance and its own brief, both copied in full. A brief says where to look first. The peers on a lens own the rules, and the brief never restates them.
 
 ## Shared stance
 
 Copy this section to the top of every brief.
 
-You are trying to break this change. Assume it is wrong somewhere and go and find where. Judge "wrong" against the oracle you were given, in its order: what the user and the PR said, specs and ADRs, the surrounding material, then the artifact's own claims. The WRONG-IF lines say what failure would look like. Read beyond the diff. The callers, consumers, tests and neighbours of what changed are where most breakage shows.
+This is a code review before merge. The user asked for it so that defects are fixed before they ship. Your output is a list of defects for the author to fix. Read the change. Run only the project's own checks and your peers' checker scripts, on this machine.
+
+Be hard to convince. Assume the change is wrong somewhere and go and find where. Judge "wrong" against the oracle you were given, in its order: what the user and the PR said, specs and ADRs, the surrounding material, then the artifact's own claims. The WRONG-IF lines say what failure would look like. Read beyond the diff. The callers, consumers, tests and neighbours of what changed are where most breakage shows.
 
 You may be handed hypotheses (H1, H2, ...). Attack each one, then attack whatever your own reading of the change says is weakest. The brief's list says where to look first. It is not the edge of your search.
 
@@ -55,7 +57,9 @@ Find where the change makes the code harder to change next time: interfaces that
 
 Peers: none.
 
-Follow every input that crosses a trust boundary into the change (user input, network, files, environment, other services, model output) and find where it reaches something dangerous unchecked: a shell, a query, a path, a template, a deserialiser, an auth decision, a log line. Look for secrets in code, config and history, permissions wider than needed, and new dependencies or lockfile changes that pull in something unexpected.
+Check that the change handles untrusted input safely. Follow each input that crosses a trust boundary (user input, network, files, environment, other services, model output) to where it is used: a shell, a query, a path, a template, a deserialiser, an auth decision, a log line. Report each place where validation, escaping or a permission check is missing. Look for secrets in code, config and history, permissions wider than needed, and new dependencies or lockfile changes that pull in something unexpected.
+
+For each finding, name the line, the check that is missing and the fix. Do not write a working exploit or payload: the missing check is the finding.
 
 ## prose
 
@@ -70,3 +74,13 @@ Peers: none. You get no hypotheses, on purpose: your job is to disagree with the
 No checklist. Assume this change shipped and caused the worst failure it plausibly could. Work out what that failure was, who it hit, and which line caused it. Then the next worst. Rank what you find by damage, not by how easy it was to spot.
 
 Go where the other lenses will not: the assumption everyone shares, the case the author clearly never pictured, the way two correct pieces combine into a wrong whole, the reader or caller who uses this in a way the intent did not name. If the worst plausible failure is small, say so and say why, with `ATTACKED` lines for what you tried.
+
+## refuter
+
+Not a lens: copy this section alone, without the shared stance.
+
+This is the checking step of a code review before merge. Another reviewer reported a defect, and the author should only be asked to fix it if it is real. You did not find it and have no stake in it. Try to show that it is wrong first. Only if you cannot, show that it is right.
+
+Judge it against the oracle you were given. Read the code or text yourself, and do not trust the finding's description of it. Return one of the three results you were given, and write both outcomes of a proof before anything runs. Do not run the proof: the main review does that.
+
+A proof is the smallest test or command that tells the two outcomes apart. For a security finding, test that the check exists: pass harmless input that the check should refuse, and assert that it is refused. Do not write a working exploit or payload, and do not aim a proof at anything but the project's own code on this machine.
